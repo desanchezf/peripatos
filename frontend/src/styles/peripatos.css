@@ -70,7 +70,7 @@
 .pt-pdf-page input { width: 72px; padding: 2px 6px; }
 .pt-pdf-zoom { min-width: 44px; text-align: center; }
 .pt-pdf-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
-.pt-pdf-scroll .react-pdf__Page { width: max-content; margin: 0 auto; box-shadow: var(--shadow-sm); background: #fff; }
+.pt-pdf-scroll .react-pdf__Page { width: max-content; margin: 0 auto; box-shadow: var(--shadow-sm); background: var(--paper); }
 .pt-epub { flex: 1; min-height: 0; overflow: hidden; background: var(--surface-raised); }
 .pt-toc { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 1px; }
 .pt-toc button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; }
@@ -137,10 +137,10 @@
 .pt-path-progress .nt-progress { width: 100%; }
 .pt-legend { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: 13px; color: var(--ink-muted); }
 .pt-legend li { display: flex; align-items: center; gap: var(--space-2); }
-.pt-legend-sw { display: inline-block; width: 22px; height: 14px; border-radius: 3px; }
+.pt-legend-sw { display: inline-block; width: 22px; height: 14px; border-radius: var(--radius-2xs); }
 
 .pt-map { position: relative; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-4) 0; }
-.pt-map::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: var(--accent); border-radius: 2px; }
+.pt-map::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; margin-left: -1.5px; background: var(--accent); border-radius: var(--radius-2xs); }
 .pt-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 240px) minmax(0, 1fr); gap: var(--space-8); align-items: center; }
 .pt-stage-title { position: relative; padding: var(--space-3) var(--space-4); background: var(--accent); color: var(--on-accent); border-radius: var(--radius-sm); font-family: var(--font-display); font-weight: 600; text-align: center; overflow-wrap: anywhere; box-shadow: var(--shadow-sm); }
 .pt-branch { position: relative; display: flex; flex-wrap: wrap; gap: var(--space-2); }

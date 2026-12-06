@@ -247,6 +247,7 @@
   --space-6: 24px;
   --space-8: 32px;
   --space-12: 48px;
+  --radius-2xs: 2px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -258,6 +259,8 @@
   --reading-width: 720px;
   --font-display: Poppins, "DM Sans", system-ui, sans-serif;
   --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Papel: fondo de lo que se imprime o se exporta (PDF, SVG), blanco en cualquier tema. */
+  --paper: #ffffff;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
 
