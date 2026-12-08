@@ -1,7 +1,8 @@
 // Selector de tema en la cabecera del admin. Guarda en nt-theme, igual que el frontal
 (function () {
-  var KEY = 'nt-theme';
+  var KEY = 'nt-theme-v2';
   var THEMES = [
+    ['grafito-light', 'Grafito · claro'], ['grafito-dark', 'Grafito · oscuro'],
     ['lava-light', 'Lava · claro'], ['lava-dark', 'Lava · oscuro'],
     ['citrus-light', 'Cítrico · claro'], ['citrus-dark', 'Cítrico · oscuro'],
     ['bloom-light', 'Bloom · claro'], ['bloom-dark', 'Bloom · oscuro'],

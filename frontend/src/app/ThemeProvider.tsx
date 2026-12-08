@@ -1,11 +1,12 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
 
-export type Palette = 'lava' | 'citrus' | 'bloom'
+export type Palette = 'grafito' | 'lava' | 'citrus' | 'bloom'
 export type Mode = 'light' | 'dark'
 export type ThemeId = `${Palette}-${Mode}`
 
-const KEY = 'nt-theme'
-const THEMES: ThemeId[] = ['lava-light', 'lava-dark', 'citrus-light', 'citrus-dark', 'bloom-light', 'bloom-dark']
+// v2: el estilo común (grafito) es el tema por defecto; las elecciones anteriores no se arrastran
+const KEY = 'nt-theme-v2'
+const THEMES: ThemeId[] = ['grafito-light', 'grafito-dark', 'lava-light', 'lava-dark', 'citrus-light', 'citrus-dark', 'bloom-light', 'bloom-dark']
 
 interface ThemeState {
   theme: ThemeId
@@ -24,7 +25,7 @@ function initial(): ThemeId {
     if (t && THEMES.includes(t)) return t
   } catch { /* sin localStorage: tema del sistema */ }
   const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
-  return dark ? 'lava-dark' : 'lava-light'
+  return dark ? 'grafito-dark' : 'grafito-light'
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

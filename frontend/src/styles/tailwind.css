@@ -1,0 +1,60 @@
+/* Generado por design-system/build.py. No editar a mano.
+ * Tailwind 4 para las apps con CSS propio (peripatos, zero-toil): sin preflight, para no pisar su base.css, y con las
+ * mismas utilidades que las apps de la plantilla (bg-surface, text-ink, bg-primary, rounded-card…).
+ * Los tokens nt-* comparten nombre con los namespaces de Tailwind (--font-*, --radius-*): alias intermedios --ds-*.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+:root {
+  --ds-font-display: var(--font-display);
+  --ds-font-body: var(--font-sans);
+  --ds-font-mono: var(--font-mono);
+  --ds-radius-xs: var(--radius-2xs);
+  --ds-radius-sm: var(--radius-sm);
+  --ds-radius-md: var(--radius-md);
+  --ds-radius-lg: var(--radius-lg);
+  --ds-radius-pill: var(--radius-full);
+}
+
+@theme {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface-raised);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
+  --color-link: var(--link);
+  --color-accent: var(--highlight);
+  --color-on-accent: var(--on-highlight);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-focus: var(--focus);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+
+  --font-display: var(--ds-font-display);
+  --font-body: var(--ds-font-body);
+  --font-mono: var(--ds-font-mono);
+
+  --radius-xs: var(--ds-radius-xs);
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-card: var(--ds-radius-lg);
+  --radius-control: var(--ds-radius-pill);
+  --radius-pill: var(--ds-radius-pill);
+
+  --spacing: 4px;
+}

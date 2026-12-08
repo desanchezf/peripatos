@@ -6,10 +6,13 @@ import { router } from './app/router'
 import { ThemeProvider } from './app/ThemeProvider'
 import { AuthProvider } from './auth/AuthContext'
 import './styles/tokens.css'
+import './styles/grafito.css'
 import './styles/base.css'
 import './styles/components.css'
 import './styles/app.css'
 import './styles/peripatos.css'
+// Tailwind 4 sin preflight, con las utilidades del estilo común (design-system/sync.py)
+import './styles/tailwind.css'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },

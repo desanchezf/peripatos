@@ -1,0 +1,141 @@
+/* Generado por design-system/build.py desde tokens.json. No editar a mano. */
+/* Estilo común «Grafito» para Peripatos. Va detrás de tokens.css: sus fuentes y radios
+   mandan sobre los de :root, y data-theme="grafito-light|dark" es el tema por defecto. */
+
+:root {
+  --font-display: "Urbanist", system-ui, sans-serif;
+  --font-sans: "Urbanist", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-2xs: 4px;
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-full: 999px;
+  --grafito-paper: #fbfbfa;
+  --grafito-graphite: #1c1d20;
+  --grafito-accent: #c6b8ff;
+  --grafito-night: #0f1011;
+}
+
+[data-theme] {
+  --surface-2: var(--surface-sunken);
+  --primary: var(--accent);
+  --on-primary: var(--on-accent);
+  --primary-soft: var(--accent-soft);
+  --on-primary-soft: var(--accent-ink);
+  --positive: var(--success);
+  --negative: var(--danger);
+  --positive-soft: var(--success-soft);
+  --negative-soft: var(--danger-soft);
+  --focus: var(--accent-ink);
+  --on-highlight: var(--ink);
+  --chart-1: var(--accent);
+  --chart-2: var(--secondary);
+  --chart-3: var(--ink-muted);
+  --chart-4: var(--success);
+}
+
+[data-theme="grafito-light"] {
+  color-scheme: light;
+  --bg: #fbfbfa;
+  --surface: #f3f4f1;
+  --surface-raised: #f3f4f1;
+  --surface-sunken: #e9eae6;
+  --surface-hover: #e9eae6;
+  --line: #e3e4e0;
+  --line-strong: #c2c4be;
+  --ink: #16171a;
+  --ink-muted: #686b70;
+  --accent: #1c1d20;
+  --accent-hover: color-mix(in srgb, #1c1d20, black 18%);
+  --accent-soft: #eeeaff;
+  --on-accent: #ffffff;
+  --accent-ink: #5a3fc4;
+  --secondary: #c6b8ff;
+  --secondary-soft: #eeeaff;
+  --on-secondary: #16171a;
+  --secondary-ink: #5a3fc4;
+  --highlight: #c6b8ff;
+  --on-highlight: #16171a;
+  --danger: #c0392b;
+  --danger-soft: #fbe8e5;
+  --warning: #9a6200;
+  --warning-soft: #f9efd8;
+  --success: #1f7a3f;
+  --success-soft: #e3f2e7;
+  --link: #5a3fc4;
+  --link-external: #5a3fc4;
+  --graph-node: #686b70;
+  --graph-node-active: #5a3fc4;
+  --graph-edge: #c2c4be;
+  --shadow-sm: none;
+  --shadow-lg: 0 16px 40px -18px rgb(22 23 26 / 0.22);
+  --focus-ring: 0 0 0 2px #fbfbfa, 0 0 0 4px #1c1d20;
+  --surface-2: #e9eae6;
+  --primary: #1c1d20;
+  --on-primary: #ffffff;
+  --primary-soft: #eeeaff;
+  --on-primary-soft: #5a3fc4;
+  --positive: #1f7a3f;
+  --negative: #c0392b;
+  --positive-soft: #e3f2e7;
+  --negative-soft: #fbe8e5;
+  --focus: #1c1d20;
+  --chart-1: #2a2c30;
+  --chart-2: #c6b8ff;
+  --chart-3: #a3a6ab;
+  --chart-4: #5a3fc4;
+}
+
+[data-theme="grafito-dark"] {
+  color-scheme: dark;
+  --bg: #0f1011;
+  --surface: #1a1b1e;
+  --surface-raised: #1a1b1e;
+  --surface-sunken: #242528;
+  --surface-hover: #242528;
+  --line: #2c2e31;
+  --line-strong: #4a4c51;
+  --ink: #f2f3f0;
+  --ink-muted: #9a9da2;
+  --accent: #c6b8ff;
+  --accent-hover: color-mix(in srgb, #c6b8ff, white 22%);
+  --accent-soft: #29243f;
+  --on-accent: #141510;
+  --accent-ink: #c6b8ff;
+  --secondary: #c6b8ff;
+  --secondary-soft: #29243f;
+  --on-secondary: #16171a;
+  --secondary-ink: #c6b8ff;
+  --highlight: #c6b8ff;
+  --on-highlight: #16171a;
+  --danger: #ff8a7a;
+  --danger-soft: #3a1f1b;
+  --warning: #f2c157;
+  --warning-soft: #342a14;
+  --success: #7ddb98;
+  --success-soft: #1a2e20;
+  --link: #c6b8ff;
+  --link-external: #c6b8ff;
+  --graph-node: #9a9da2;
+  --graph-node-active: #c6b8ff;
+  --graph-edge: #4a4c51;
+  --shadow-sm: none;
+  --shadow-lg: 0 18px 44px -16px rgb(0 0 0 / 0.6);
+  --focus-ring: 0 0 0 2px #0f1011, 0 0 0 4px #c6b8ff;
+  --surface-2: #242528;
+  --primary: #c6b8ff;
+  --on-primary: #141510;
+  --primary-soft: #29243f;
+  --on-primary-soft: #c6b8ff;
+  --positive: #7ddb98;
+  --negative: #ff8a7a;
+  --positive-soft: #1a2e20;
+  --negative-soft: #3a1f1b;
+  --focus: #c6b8ff;
+  --chart-1: #c6b8ff;
+  --chart-2: #f2f3f0;
+  --chart-3: #5c5f65;
+  --chart-4: #eeeaff;
+}

@@ -21,6 +21,8 @@ const ROOT = new URL("..", import.meta.url).pathname;
 const SRC = join(ROOT, "src");
 /** Los valores viven en src/styles/tokens.css (esta app no sale de frontend-template). */
 const TOKENS = join(SRC, "styles", "tokens.css");
+/** Estilo común (design-system/sync.py): también define valores, generados desde design-system/tokens.json. */
+const GRAFITO = join(SRC, "styles", "grafito.css");
 
 const problems = [];
 const report = (file, line, rule, msg) => problems.push({ file: relative(ROOT, file), line, rule, msg });
@@ -119,7 +121,7 @@ for (const file of files) {
   if (!isCss && !isTs) continue;
   const text = isCss ? stripBlockComments(readFileSync(file, "utf8")) : readFileSync(file, "utf8");
   for (const m of text.matchAll(isCss ? /(?<![\w-])--([\w-]+)\s*:/g : /["'`]--([\w-]+)["'`]\s*:/g)) defined.add(m[1]);
-  const inTheme = file === TOKENS;
+  const inTheme = file === TOKENS || file === GRAFITO;
   if (!inTheme) {
     text.split("\n").forEach((line, i) => {
       for (const m of line.matchAll(/var\(\s*--([\w-]+)(\$\{)?/g)) used.push({ file, line: i + 1, name: m[1], dynamic: !!m[2] });
