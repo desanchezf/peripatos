@@ -241,7 +241,7 @@ JAZZMIN_SETTINGS = {
     "site_title": "Peripatos",
     "site_header": "Peripatos",
     "site_brand": "Peripatos",
-    "site_icon": "logo/peripatos.svg",
+    "site_icon": "logo/favicon.svg",
     "site_logo": "logo/peripatos.svg",
     "login_logo": "logo/peripatos.svg",
     "welcome_sign": "Inicia sesión en la administración",
