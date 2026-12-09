@@ -74,7 +74,12 @@ function checkCss(file) {
       else if (COLOR_PROP.test(prop) && NAMED.test(value)) report(file, i + 1, "color", `${prop}: color con nombre`);
       if (prop === "font-family" && !/^\s*(?:inherit|initial|unset)?\s*$/.test(value))
         report(file, i + 1, "font", "font-family escrito a mano (usa var(--font-*))");
+      if (prop === "font" && /(?:^|\s)\d+(?:\.\d+)?(?:px|rem)(?=\s*\/|\s)/.test(value))
+        report(file, i + 1, "size", "tamaño escrito a mano en font: (usa var(--fs-*))");
       if (prop === "font" && GENERIC_FONT.test(value)) report(file, i + 1, "font", "familia escrita a mano en font:");
+      // Tamaños fijos (px, rem); los fluidos con clamp()/min()/max() se permiten.
+      if (prop === "font-size" && /^\s*-?\d+(?:\.\d+)?(?:px|rem)\s*(?:!important)?\s*$/.test(rawValue))
+        report(file, i + 1, "size", "font-size escrito a mano (usa var(--fs-*))");
       if (/^border(?:-[a-z]+)*-radius$/.test(prop) && LENGTH.test(value) && !rawValue.includes("var("))
         report(file, i + 1, "radius", `${prop}: radio escrito a mano (usa var(--radius-*))`);
     }
