@@ -14,7 +14,7 @@ class LLMModelSerializer(serializers.ModelSerializer):
 class MessageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Message
-        fields = ["id", "role", "content", "model", "created_at"]
+        fields = ["id", "role", "content", "model", "steps", "created_at"]
 
 
 class ConversationSerializer(serializers.ModelSerializer):

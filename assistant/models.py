@@ -64,6 +64,7 @@ class Message(models.Model):
     content = models.TextField("contenido")
     model = models.ForeignKey(LLMModel, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="modelo")
     usage = models.JSONField("tokens", default=dict, blank=True)
+    steps = models.JSONField("herramientas", default=list, blank=True, help_text="Herramientas que usó el asistente para responder.")
     created_at = models.DateTimeField("creado", auto_now_add=True)
 
     class Meta:

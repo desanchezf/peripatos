@@ -7,6 +7,7 @@ from rest_framework.exceptions import ValidationError
 
 from .models import Conversation, LLMModel, Message
 from .providers import ProviderError, stream_chat
+from .tools import Toolbox
 from .serializers import ChatSerializer, ConversationDetailSerializer, ConversationSerializer, LLMModelSerializer
 
 
@@ -55,28 +56,38 @@ class ConversationViewSet(viewsets.ModelViewSet):
         conversation.save()
 
         history = [{"role": m.role, "content": m.content} for m in conversation.messages.all()]
-        response = StreamingHttpResponse(self.event_stream(conversation, model, history), content_type="text/event-stream")
+        response = StreamingHttpResponse(
+            self.event_stream(conversation, model, history, Toolbox(request.user)), content_type="text/event-stream"
+        )
         response["Cache-Control"] = "no-cache"
         response["X-Accel-Buffering"] = "no"  # que nginx no acumule la respuesta
         return response
 
-    def event_stream(self, conversation, model, history):
-        text = []
+    def event_stream(self, conversation, model, history, toolbox=None):
+        text, steps = [], []
         usage = {"input_tokens": 0, "output_tokens": 0}
         try:
-            for event in stream_chat(model, history):
+            for event in stream_chat(model, history, toolbox):
                 if event["type"] == "usage":
                     for key in usage:
                         usage[key] += event[key]
                     continue
-                text.append(event["text"])
+                if event["type"] == "tool":
+                    steps.append({k: event[k] for k in ("name", "ok", "write", "detail")})
+                else:
+                    text.append(event["text"])
                 yield sse(event)
         except ProviderError as exc:
             yield sse({"type": "error", "message": str(exc)})
         finally:
             # Se guarda lo recibido aunque el usuario pare la respuesta
-            if text:
+            if text or steps:
                 Message.objects.create(
-                    conversation=conversation, role=Message.Role.ASSISTANT, content="".join(text), model=model, usage=usage
+                    conversation=conversation,
+                    role=Message.Role.ASSISTANT,
+                    content="".join(text),
+                    model=model,
+                    usage=usage,
+                    steps=steps,
                 )
         yield sse({"type": "done"})

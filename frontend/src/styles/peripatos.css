@@ -194,6 +194,11 @@
 .pt-assistant .nt-msg-bubble .pt-prose > :first-child { margin-top: 0; }
 .pt-assistant .nt-msg-bubble .pt-prose > :last-child { margin-bottom: 0; }
 .pt-assistant .nt-msg-bubble pre { overflow-x: auto; }
+.pt-assistant-steps { display: flex; flex-direction: column; gap: 2px; margin: 0 0 var(--space-2); padding: 0; list-style: none; font-size: 12px; line-height: 18px; color: var(--ink-muted); }
+.pt-assistant-steps li { display: flex; align-items: baseline; gap: 6px; }
+.pt-assistant-steps li > svg { flex: none; transform: translateY(2px); }
+.pt-assistant-steps .is-write { color: var(--positive); }
+.pt-assistant-steps .is-error { color: var(--danger); }
 
 @media (max-width: 767px) {
   .pt-assistant { grid-template-columns: minmax(0, 1fr); }

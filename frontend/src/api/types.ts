@@ -164,11 +164,20 @@ export interface Conversation {
   updated_at: string
 }
 
+/** Herramienta que usó el asistente para responder (consultar o guardar datos de la plataforma) */
+export interface ChatStep {
+  name: string
+  ok: boolean
+  write: boolean
+  detail: string
+}
+
 export interface ChatMessage {
   id: number
   role: 'user' | 'assistant'
   content: string
   model: number | null
+  steps: ChatStep[]
   created_at: string
 }
 
@@ -176,4 +185,8 @@ export interface ConversationDetail extends Conversation {
   messages: ChatMessage[]
 }
 
-export type ChatEvent = { type: 'text'; text: string } | { type: 'error'; message: string } | { type: 'done' }
+export type ChatEvent =
+  | { type: 'text'; text: string }
+  | ({ type: 'tool' } & ChatStep)
+  | { type: 'error'; message: string }
+  | { type: 'done' }

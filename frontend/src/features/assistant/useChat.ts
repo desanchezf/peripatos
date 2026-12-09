@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, streamChat } from '../../api/client'
-import type { Conversation, ConversationDetail, LLMModel } from '../../api/types'
+import type { ChatStep, Conversation, ConversationDetail, LLMModel } from '../../api/types'
 
 export interface PendingTurn {
   /** Mensajes guardados antes de este turno. El backend guarda el turno mientras se muestra: lo posterior se oculta hasta acabar */
   base: number
   user: string
   content: string
+  /** Herramientas usadas en este turno, según llegan */
+  steps: ChatStep[]
   error: string
 }
 
@@ -57,7 +59,7 @@ export function useChat(conversationId: number | undefined, onCreated: (id: numb
     if (streaming || !selectedModel) return false
     const controller = new AbortController()
     abort.current = controller
-    const turn: PendingTurn = { base: saved.length, user: text, content: '', error: '' }
+    const turn: PendingTurn = { base: saved.length, user: text, content: '', steps: [], error: '' }
     setPending({ ...turn })
     setStreaming(true)
 
@@ -72,6 +74,7 @@ export function useChat(conversationId: number | undefined, onCreated: (id: numb
       }
       for await (const event of streamChat(id, text, selectedModel, controller.signal)) {
         if (event.type === 'text') turn.content += event.text
+        else if (event.type === 'tool') turn.steps = [...turn.steps, { name: event.name, ok: event.ok, write: event.write, detail: event.detail }]
         else if (event.type === 'error') turn.error = event.message
         else finished = true
         setPending({ ...turn })

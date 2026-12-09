@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
-import type { Conversation } from '../../api/types'
+import type { ChatStep, Conversation } from '../../api/types'
 import { Button, EmptyState, Icon, IconButton, Loading, Markdown, NavItem, TextField } from '../../components'
 import { useChat } from './useChat'
 
@@ -25,6 +25,27 @@ function Bubble({ role, model, children }: { role: 'user' | 'assistant' | 'syste
   )
 }
 
+/** crear_nota → «Crear nota» */
+const toolLabel = (name: string) => name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, ' ')
+
+/** Lo que el asistente ha consultado o guardado para responder */
+function Steps({ steps }: { steps?: ChatStep[] }) {
+  if (!steps?.length) return null
+  return (
+    <ul className="pt-assistant-steps">
+      {steps.map((s, i) => (
+        <li key={i} className={!s.ok ? 'is-error' : s.write ? 'is-write' : undefined}>
+          <Icon name={!s.ok ? 'alert' : s.write ? 'check' : 'search'} size={12} />
+          <span>
+            {toolLabel(s.name)}
+            {!s.ok && s.detail && <span className="nt-muted"> — {s.detail}</span>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Messages({ chat }: { chat: Chat }) {
   const bottom = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -33,17 +54,23 @@ function Messages({ chat }: { chat: Chat }) {
 
   return (
     <div className="nt-ws-chat" aria-live="polite" aria-busy={chat.streaming}>
-      {chat.messages.length === 0 && !chat.pending && <Bubble role="system">Pregunta lo que quieras: dudas de una lectura, un concepto, un laboratorio…</Bubble>}
+      {chat.messages.length === 0 && !chat.pending && (
+        <Bubble role="system">
+          Pregunta lo que quieras: dudas de una lectura, un concepto, un laboratorio… También puede consultar tu progreso y guardar
+          notas y marcadores por ti.
+        </Bubble>
+      )}
       {chat.messages.map((m) => (
         <Bubble key={m.id} role={m.role} model={chat.modelLabel(m.model)}>
-          {m.role === 'user' ? m.content : <Markdown>{m.content}</Markdown>}
+          {m.role === 'user' ? m.content : <><Steps steps={m.steps} /><Markdown>{m.content}</Markdown></>}
         </Bubble>
       ))}
       {chat.pending && (
         <>
           <Bubble role="user">{chat.pending.user}</Bubble>
-          {(chat.pending.content || chat.streaming) && (
+          {(chat.pending.content || chat.pending.steps.length > 0 || chat.streaming) && (
             <Bubble role="assistant" model={chat.modelLabel(chat.selectedModel ?? null)}>
+              <Steps steps={chat.pending.steps} />
               {chat.pending.content ? <Markdown>{chat.pending.content}</Markdown> : <span className="nt-muted">Pensando…</span>}
             </Bubble>
           )}
