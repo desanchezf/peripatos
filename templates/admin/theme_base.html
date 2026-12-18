@@ -1,19 +1,21 @@
 {% load static %}
-{# Tema, fuentes y tokens del frontal. Mismo localStorage (nt-theme) que su ThemeProvider #}
+{% comment %}Tema del frontal en el admin: el de la plantilla (data-app, data-palette, data-mode), con el mismo localStorage
+   (hub-theme:v2:peripatos) que el selector del frontal. Tokens: los de la plantilla (/static/ds/) y el puente nt-* (/static/nt/).{% endcomment %}
 <script>
-  (function () {
-    var t;
-    try { t = localStorage.getItem('nt-theme-v2'); } catch (e) {}
-    if (!/^(grafito|lava|citrus|bloom)-(light|dark)$/.test(t || '')) {
-      t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'grafito-dark' : 'grafito-light';
-    }
-    document.documentElement.dataset.theme = t;
-    document.documentElement.setAttribute('data-bs-theme', t.split('-')[1]);
-  })();
+  (function (h) {
+    var t = null;
+    try { t = JSON.parse(localStorage.getItem('hub-theme:v2:peripatos') || 'null'); } catch (e) {}
+    var dark = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+    h.dataset.app = 'peripatos';
+    h.dataset.palette = (t && t.palette) || 'grafito';
+    h.dataset.mode = (t && t.mode) || (dark ? 'dark' : 'light');
+    h.setAttribute('data-bs-theme', h.dataset.mode);
+  })(document.documentElement);
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="icon" type="image/svg+xml" href="{% static 'logo/favicon.svg' %}">
+<link rel="stylesheet" href="{% static 'ds/tokens.css' %}">
 <link rel="stylesheet" href="{% static 'nt/tokens.css' %}">
 <link rel="stylesheet" href="{% static 'nt/grafito.css' %}">

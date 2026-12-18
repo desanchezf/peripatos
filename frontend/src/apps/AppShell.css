@@ -1,0 +1,357 @@
+/*
+ * Marco de las apps (design-system/frontend/apps/AppShell.css, lo copia design-system/sync.py).
+ * Escritorio: barra lateral flotante y redondeada (marca, «Menú», secciones con indicador del acento de la app),
+ * plegable a una columna de iconos. Móvil: marca y acciones arriba, secciones en una fila de píldoras.
+ */
+
+.ah-app-shell {
+  min-height: 100svh;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+/* --- Marca: el logo en una baldosa redondeada + el nombre de la app --- */
+.ah-app-shell__identity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ah-app-shell__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-snug);
+  background: var(--surface-2);
+  color: var(--ink);
+}
+
+.ah-app-shell__mark:hover { background: var(--line); }
+
+.ah-app-shell__brand {
+  font: 700 var(--fs-xl)/1.1 var(--font-display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* --- Acciones (tema, cerrar sesión): botones redondos --- */
+.ah-app-shell__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.ah-app-shell__round-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.ah-app-shell__round-btn:hover { background: var(--surface-2); }
+
+/* Compatibilidad: botón de texto en la cabecera (vistas que aún lo usan). */
+.ah-app-shell__nav-link {
+  font: 500 var(--fs-md)/20px var(--font-body);
+  color: var(--ink-muted);
+  text-decoration: none;
+  padding: 8px 14px;
+  border-radius: var(--radius-control);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.ah-app-shell__nav-link:hover { color: var(--ink); background: var(--surface-2); }
+
+.ah-app-shell__mark:focus-visible,
+.ah-app-shell__round-btn:focus-visible,
+.ah-app-shell__nav-link:focus-visible,
+.ah-app-shell__side-link:focus-visible,
+.ah-app-shell__collapse:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* --- Cabecera sin barra lateral (portada) y barra superior del contenido --- */
+.ah-app-shell__header,
+.ah-app-shell__topbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.ah-app-shell__header {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.ah-app-shell__main {
+  padding: 8px 24px 32px;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: grid;
+  /* Sin esto la columna implícita mide lo que el contenido más ancho (una tabla) y toda la
+     página se ensancha en móvil; así las tablas hacen scroll dentro de su overflow-x-auto. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+/* --- Con barra lateral --- */
+.ah-app-shell__body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.ah-app-shell__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.ah-app-shell__content .ah-app-shell__main {
+  margin: 0;
+  max-width: none;
+}
+
+.ah-app-shell__side-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--radius-control);
+  color: var(--ink-muted);
+  font: 500 var(--fs-body)/20px var(--font-body);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.ah-app-shell__side-link:hover {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+/* Móvil: la barra lateral es una fila de píldoras fija arriba; la activa, rellena con el color de acción. */
+.ah-app-shell__sidebar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  order: 2;
+}
+
+.ah-app-shell__side-head,
+.ah-app-shell__side-section,
+.ah-app-shell__collapse {
+  display: none;
+}
+
+.ah-app-shell__side-links {
+  display: flex;
+  gap: 4px;
+  padding: 8px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ah-app-shell__side-links::-webkit-scrollbar { display: none; }
+
+.ah-app-shell__side-link.is-active {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+}
+
+.ah-app-shell__content { order: 3; }
+
+.ah-app-shell__topbar { order: 1; }
+
+@media (max-width: 759.98px) {
+  /* En móvil la barra superior va antes que la fila de secciones (el contenido lo envuelve todo). */
+  .ah-app-shell__body { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .ah-app-shell__content { display: contents; }
+  .ah-app-shell__topbar { padding: 12px 16px; }
+  /* Con más botones de los que caben (zero-toil), la fila se desplaza en vez de salirse de la pantalla. */
+  .ah-app-shell__actions { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .ah-app-shell__actions::-webkit-scrollbar { display: none; }
+  .ah-app-shell__header { padding: 12px 16px; }
+  .ah-app-shell__main { padding: 16px; order: 3; }
+}
+
+@media (min-width: 760px) {
+  .ah-app-shell__body {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .ah-app-shell__topbar-brand { display: none; }
+  .ah-app-shell__topbar { justify-content: flex-end; padding: 16px 24px 8px; }
+
+  .ah-app-shell__sidebar {
+    order: 0;
+    display: flex;
+    flex-direction: column;
+    width: 256px;
+    flex: none;
+    /* Flotante: separada de los bordes y redondeada; fija al bajar, así nunca se ve cortada. */
+    position: sticky;
+    top: 12px;
+    height: calc(100svh - 24px);
+    margin: 12px 0 12px 12px;
+    padding: 16px 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    overflow: hidden;
+    transition: width 0.18s ease;
+  }
+
+  .ah-app-shell__side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 4px 16px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Etiqueta de grupo en mono y mayúsculas espaciadas. */
+  .ah-app-shell__side-section {
+    display: block;
+    padding: 4px 14px 8px;
+    font: 500 var(--fs-2xs)/16px var(--font-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  /* El scroll recorta en el borde del relleno: el relleno lateral deja sitio al indicador de la sección activa. */
+  .ah-app-shell__side-links {
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 12px;
+    margin: 0 -12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .ah-app-shell__side-link { border-radius: var(--radius-snug); }
+
+  /* Sección activa: fila resaltada, icono en el color de acción e indicador con el acento de la app. */
+  .ah-app-shell__side-link.is-active {
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .ah-app-shell__side-link.is-active svg { color: var(--primary); }
+  .ah-app-shell__side-link.is-active::before {
+    content: "";
+    position: absolute;
+    left: -12px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+  }
+
+  .ah-app-shell__collapse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    background: none;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+  .ah-app-shell__collapse:hover { color: var(--ink); background: var(--surface-2); }
+
+  /* Plegada: columna de iconos; el nombre sale al pasar (title) y lo leen los lectores de pantalla. */
+  .ah-app-shell__sidebar.is-collapsed { width: 72px; padding: 16px 10px; }
+  .ah-app-shell__sidebar.is-collapsed .ah-app-shell__side-head { flex-direction: column; padding: 0 0 12px; }
+  .ah-app-shell__sidebar.is-collapsed .ah-app-shell__side-section { visibility: hidden; height: 8px; padding: 0; }
+  .ah-app-shell__sidebar.is-collapsed .ah-app-shell__side-link { justify-content: center; padding: 12px 0; }
+  .ah-app-shell__sidebar.is-collapsed .ah-app-shell__side-links { padding: 0 10px; margin: 0 -10px; }
+  .ah-app-shell__sidebar.is-collapsed .ah-app-shell__side-link.is-active::before { left: -10px; }
+  .ah-app-shell__sidebar.is-collapsed .ah-app-shell__side-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ah-app-shell__sidebar { transition: none; }
+}
+
+/* --- Extensiones opcionales (apps con más estructura: zero-toil, peripatos) --- */
+.ah-app-shell__side-extra,
+.ah-app-shell__aside {
+  display: none;
+}
+
+/* Móvil: los grupos no existen, sus secciones van en la fila de píldoras. */
+.ah-app-shell__side-group { display: contents; }
+
+@media (min-width: 760px) {
+  .ah-app-shell__side-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 0 12px;
+  }
+
+  /* Grupos: uno debajo de otro; con collapsibleGroups, la etiqueta pliega el grupo. */
+  .ah-app-shell__side-group { display: flex; flex-direction: column; gap: 2px; }
+  .ah-app-shell__side-group + .ah-app-shell__side-group { margin-top: 12px; }
+  .ah-app-shell__side-section.is-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    cursor: pointer;
+    text-align: left;
+  }
+  .ah-app-shell__side-section.is-toggle:hover { color: var(--ink); }
+  .ah-app-shell__side-section.is-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .ah-app-shell__side-section.is-toggle svg { transition: transform 0.15s ease; }
+  .ah-app-shell__side-group.is-folded .ah-app-shell__side-section.is-toggle svg { transform: rotate(-90deg); }
+  .ah-app-shell__side-group.is-folded > :not(.ah-app-shell__side-section) { display: none; }
+  .ah-app-shell__side-group > .ah-app-shell__side-extra { padding: 4px 0 0; }
+
+  .ah-app-shell__aside {
+    order: 4;
+    display: flex;
+    flex: none;
+    position: sticky;
+    top: 12px;
+    height: calc(100svh - 24px);
+    margin: 12px 12px 12px 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    overflow: hidden;
+  }
+}

@@ -1,0 +1,222 @@
+/*
+ * Estilos de texto por app, generados a partir de design-system/tokens.json
+ * (type.groups). font-family usa var(--font-display)/var(--font-body)/
+ * var(--font-mono) -- nunca el literal -- para seguir [data-app] en vez de
+ * fijar la tipografia de una sola app.
+ *
+ * text-transform: uppercase en los kickers/labels (*-eyebrow, *-label): lo
+ * describe design-system/README.md ("Tipografia") pero tokens.json no trae
+ * el campo textTransform relleno.
+ */
+
+/* Landing — Instrument Serif + Manrope */
+.ah-text-landing-hero {
+  font-family: var(--font-display);
+  font-size: 88px;
+  line-height: 0.95;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.ah-text-landing-h2 {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 1.05;
+  font-weight: 400;
+}
+.ah-text-landing-h3 {
+  font-family: var(--font-body);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.ah-text-landing-body {
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 28px;
+  font-weight: 400;
+}
+.ah-text-landing-eyebrow {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Betting — Big Shoulders Display + Barlow */
+.ah-text-betting-score {
+  font-family: var(--font-display);
+  font-size: 72px;
+  line-height: 0.9;
+  font-weight: 800;
+}
+.ah-text-betting-h2 {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.ah-text-betting-odds {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.ah-text-betting-body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+}
+.ah-text-betting-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Car — Chakra Petch + Saira */
+.ah-text-car-gauge {
+  font-family: var(--font-display);
+  font-size: 64px;
+  line-height: 1;
+  font-weight: 700;
+}
+.ah-text-car-h2 {
+  font-family: var(--font-display);
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.ah-text-car-h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.ah-text-car-body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.ah-text-car-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Fin — Sora + IBM Plex Sans */
+.ah-text-fin-figure {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.ah-text-fin-h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.ah-text-fin-h3 {
+  font-family: var(--font-display);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.ah-text-fin-body {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.ah-text-fin-ticker {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+/* Gym — Unbounded + Outfit */
+.ah-text-gym-metric {
+  font-family: var(--font-display);
+  font-size: 60px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ah-text-gym-h2 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+}
+.ah-text-gym-h3 {
+  font-family: var(--font-body);
+  font-size: 19px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.ah-text-gym-body {
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+}
+.ah-text-gym-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Zero Toil, Peripatos y Tiro — Poppins + DM Sans */
+.ah-text-zero-toil-h2,
+.ah-text-peripatos-h2,
+.ah-text-tiro-h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.ah-text-zero-toil-h3,
+.ah-text-peripatos-h3,
+.ah-text-tiro-h3 {
+  font-family: var(--font-display);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.ah-text-zero-toil-body,
+.ah-text-peripatos-body,
+.ah-text-tiro-body {
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 22px;
+  font-weight: 400;
+}
+.ah-text-zero-toil-label,
+.ah-text-peripatos-label,
+.ah-text-tiro-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

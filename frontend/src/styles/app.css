@@ -5,7 +5,7 @@
 .nt-progress::-webkit-progress-bar { background: var(--surface-sunken); }
 .nt-progress::-webkit-progress-value { background: var(--accent-ink); }
 .nt-progress::-moz-progress-bar { background: var(--accent-ink); }
-.nt-skip { position: absolute; left: var(--space-2); top: -48px; z-index: 100; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); text-decoration: none; }
+.nt-skip { position: absolute; left: var(--space-2); top: -48px; z-index: 100; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--nt-accent); color: var(--nt-on-accent); text-decoration: none; }
 .nt-skip:focus { top: var(--space-2); }
 .nt-app { position: relative; height: 100dvh; grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--assistant-width); transition: grid-template-columns 160ms ease; }
 .nt-app-noassistant { grid-template-columns: var(--sidebar-width) minmax(0, 1fr) 0; }
@@ -42,3 +42,17 @@
 .nt-logo { flex: none; image-rendering: pixelated; }
 .nt-login-brand { padding: 0; font-size: var(--fs-5xl); line-height: 42px; }
 .nt-login-submit { align-self: center; justify-content: center; min-width: 160px; margin-top: var(--space-1); }
+
+/* --- Dentro del marco de la plantilla (apps/AppShell.tsx) --- */
+/* Escritorio: el contenido lleva su propio scroll, como antes, para las vistas a pantalla completa
+   (lector, asistente, laboratorios). Las páginas ya traen su relleno (.nt-page). */
+@media (min-width: 760px) {
+  .ah-app-shell__content { display: flex; flex-direction: column; height: 100svh; }
+  .ah-app-shell__content > .ah-app-shell__main { order: 2; flex: 1; min-height: 0; overflow: auto; position: relative; display: block; padding: 0; }
+}
+@media (max-width: 759.98px) {
+  .ah-app-shell__main { padding: 0; display: block; }
+}
+.ah-app-shell__main > .nt-assistant, .ah-app-shell__main > .nt-split { height: 100%; }
+/* Las páginas, alineadas como en las apps de la plantilla: a la izquierda, con el ancho del marco */
+.nt-page { max-width: 1280px; margin: 0; padding: var(--space-2) var(--space-6) var(--space-8); }

@@ -5,6 +5,8 @@ import type { User } from '../api/types'
 
 interface AuthState {
   user: User | null
+  /** Lo que lee el marco de la plantilla (apps/AppShell.tsx) */
+  isAuthenticated: boolean
   loading: boolean
   login: (username: string, password: string) => Promise<void>
   logout: () => Promise<void>
@@ -42,7 +44,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
   }
 
-  return <AuthContext value={{ user, loading: isPending, login, logout }}>{children}</AuthContext>
+  return <AuthContext value={{ user, isAuthenticated: !!user, loading: isPending, login, logout }}>{children}</AuthContext>
 }
 
 // oxlint-disable-next-line react/only-export-components

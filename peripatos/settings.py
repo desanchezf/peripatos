@@ -216,6 +216,8 @@ STATICFILES_DIRS = [
     BASE_DIR / "static",
     # Tokens del frontal (/static/nt/tokens.css): el admin usa la misma paleta
     ("nt", BASE_DIR / "frontend" / "src" / "styles"),
+    # Tema de la plantilla (/static/ds/tokens.css): paletas, fuentes y radios
+    ("ds", BASE_DIR / "frontend" / "src" / "theme"),
 ]
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"

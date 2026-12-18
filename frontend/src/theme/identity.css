@@ -1,0 +1,11 @@
+/*
+ * Identidad de cada app (design-system/frontend/theme/identity.css, lo copia sync.py).
+ * Con el estilo común «Grafito» todas las apps comparten tipografía, forma y reglas de texto: cada app solo cambia su
+ * color de acento (design-system/tokens.json → apps). Aquí solo queda lo que no es un token y sigue siendo de una app.
+ */
+
+/* Tiro · Sello: lo citado, en serif de prensa. */
+[data-app="tiro"] :is(q, blockquote, .ah-quote) { font-family: var(--font-quote); }
+
+/* Cifras en tablas: alineadas en columna en todas las apps. */
+table td { font-variant-numeric: tabular-nums; }

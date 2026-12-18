@@ -28,8 +28,8 @@ pre, .prettyprint, pre.prettyprint { background: var(--surface-sunken) !importan
 .btn { border-radius: var(--radius-sm); font-weight: 500; }
 .btn-default, .btn-info { background: var(--surface-raised); border-color: var(--line-strong); color: var(--ink); }
 .btn-default:hover, .btn-default:focus, .btn-info:hover, .btn-info:focus, .btn-default.active, .open > .dropdown-toggle.btn-default { background: var(--surface-hover); border-color: var(--line-strong); color: var(--ink); }
-.btn-primary, body a.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.btn-primary:hover, .btn-primary:focus { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--on-accent); }
+.btn-primary, body a.btn-primary { background: var(--nt-accent); border-color: var(--nt-accent); color: var(--nt-on-accent); }
+.btn-primary:hover, .btn-primary:focus { background: var(--accent-hover); border-color: var(--accent-hover); color: var(--nt-on-accent); }
 .btn-danger, .button-form .btn-danger { background: var(--surface-raised); border-color: var(--danger); color: var(--danger); }
 .btn-danger:hover, .btn-danger:focus { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 .btn-warning { background: var(--warning-soft); border-color: var(--warning); color: var(--warning); }
@@ -48,7 +48,7 @@ pre, .prettyprint, pre.prettyprint { background: var(--surface-sunken) !importan
 .dropdown-menu > li > a:hover, .dropdown-menu > li > a:focus { background: var(--surface-hover); color: var(--ink); }
 .pagination > li > a, .pagination > li > span { background: var(--surface-raised); border-color: var(--line); color: var(--ink); }
 .pagination > li > a:hover { background: var(--surface-hover); border-color: var(--line-strong); color: var(--ink); }
-.pagination > .active > a, .pagination > .active > a:hover, .pagination > .active > span { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.pagination > .active > a, .pagination > .active > a:hover, .pagination > .active > span { background: var(--nt-accent); border-color: var(--nt-accent); color: var(--nt-on-accent); }
 .pagination > .disabled > a, .pagination > .disabled > span { background: var(--surface); border-color: var(--line); color: var(--ink-muted); }
 .table > thead > tr > th, .table > tbody > tr > td, .table > tbody > tr > th { border-color: var(--line); }
 .alert-danger { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }

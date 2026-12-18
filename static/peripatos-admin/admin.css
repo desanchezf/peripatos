@@ -34,9 +34,9 @@ html[data-theme] [data-bs-theme] {
   --bs-box-shadow: var(--shadow-sm);
   --bs-box-shadow-lg: var(--shadow-lg);
   /* Admin nativo de Django (widgets como filter_horizontal o el calendario) */
-  --primary: var(--accent);
+  --primary: var(--nt-accent);
   --secondary: var(--secondary);
-  --primary-fg: var(--on-accent);
+  --primary-fg: var(--nt-on-accent);
   --body-fg: var(--ink);
   --body-bg: var(--surface-raised);
   --body-quiet-color: var(--ink-muted);
@@ -60,10 +60,10 @@ html[data-theme] [data-bs-theme] {
   --darkened-bg: var(--surface-sunken);
   --selected-bg: var(--accent-soft);
   --selected-row: var(--accent-soft);
-  --button-fg: var(--on-accent);
-  --button-bg: var(--accent);
+  --button-fg: var(--nt-on-accent);
+  --button-bg: var(--nt-accent);
   --button-hover-bg: var(--accent-hover);
-  --default-button-bg: var(--accent);
+  --default-button-bg: var(--nt-accent);
   --default-button-hover-bg: var(--accent-hover);
   --close-button-bg: var(--surface-sunken);
   --close-button-hover-bg: var(--surface-hover);
@@ -92,7 +92,7 @@ code, kbd, pre, samp { font-family: var(--font-mono); }
 .bg-body { background-color: var(--bg) !important; }
 .bg-body-secondary { background-color: var(--surface) !important; }
 .bg-body-tertiary { background-color: var(--bg) !important; }
-.bg-primary, .text-bg-primary { background-color: var(--accent) !important; color: var(--on-accent) !important; }
+.bg-primary, .text-bg-primary { background-color: var(--nt-accent) !important; color: var(--nt-on-accent) !important; }
 .bg-success, .text-bg-success { background-color: var(--success-soft) !important; color: var(--success) !important; }
 .bg-warning, .text-bg-warning { background-color: var(--warning-soft) !important; color: var(--warning) !important; }
 .bg-danger, .text-bg-danger { background-color: var(--danger-soft) !important; color: var(--danger) !important; }
@@ -176,7 +176,7 @@ code, kbd, pre, samp { font-family: var(--font-mono); }
 .card-secondary:not(.card-outline) > .card-header,
 .card-info:not(.card-outline) > .card-header,
 .card-success:not(.card-outline) > .card-header { background: var(--surface); color: var(--ink); }
-.card-outline { border-top: 3px solid var(--accent) !important; }
+.card-outline { border-top: 3px solid var(--nt-accent) !important; }
 
 /* Tablas */
 .table {
@@ -197,18 +197,18 @@ code, kbd, pre, samp { font-family: var(--font-mono); }
 /* Botones (.nt-btn): primario = acento, el resto secundario */
 .btn { font-weight: 500; border-radius: var(--radius-sm); transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease; }
 .btn-primary, .btn-success {
-  --bs-btn-bg: var(--accent);
-  --bs-btn-border-color: var(--accent);
-  --bs-btn-color: var(--on-accent);
+  --bs-btn-bg: var(--nt-accent);
+  --bs-btn-border-color: var(--nt-accent);
+  --bs-btn-color: var(--nt-on-accent);
   --bs-btn-hover-bg: var(--accent-hover);
   --bs-btn-hover-border-color: var(--accent-hover);
-  --bs-btn-hover-color: var(--on-accent);
+  --bs-btn-hover-color: var(--nt-on-accent);
   --bs-btn-active-bg: var(--accent-hover);
   --bs-btn-active-border-color: var(--accent-hover);
-  --bs-btn-active-color: var(--on-accent);
-  --bs-btn-disabled-bg: var(--accent);
-  --bs-btn-disabled-border-color: var(--accent);
-  --bs-btn-disabled-color: var(--on-accent);
+  --bs-btn-active-color: var(--nt-on-accent);
+  --bs-btn-disabled-bg: var(--nt-accent);
+  --bs-btn-disabled-border-color: var(--nt-accent);
+  --bs-btn-disabled-color: var(--nt-on-accent);
 }
 .btn-secondary, .btn-info, .btn-light, .btn-default, .btn-outline-secondary, .btn-outline-primary, .btn-outline-info,
 .btn.addlink, .btn.changelink, .btn.viewlink, .btn-navbar,
@@ -303,7 +303,7 @@ form .input-group > input.form-control { width: 1% !important; max-width: none; 
 .form-control:focus, .form-select:focus { background-color: var(--surface-raised); border-color: var(--accent-ink); color: var(--ink); }
 .form-control:disabled, .form-control[readonly], .form-select:disabled { background-color: var(--surface-sunken); color: var(--ink-muted); }
 .form-check-input { background-color: var(--surface-raised); border: 1.5px solid var(--line-strong); }
-.form-check-input:checked { background-color: var(--accent); border-color: var(--accent); }
+.form-check-input:checked { background-color: var(--nt-accent); border-color: var(--nt-accent); }
 .form-group label, .col-form-label, label.required { color: var(--ink); font-weight: 500; font-size: 13px; }
 .errorlist, .errornote, .invalid-feedback { color: var(--danger); }
 .errors .form-control, .form-control.is-invalid { border-color: var(--danger); }
@@ -344,9 +344,9 @@ form .input-group > input.form-control { width: 1% !important; max-width: none; 
   --bs-pagination-hover-border-color: var(--line-strong);
   --bs-pagination-focus-color: var(--ink);
   --bs-pagination-focus-bg: var(--surface-hover);
-  --bs-pagination-active-color: var(--on-accent);
-  --bs-pagination-active-bg: var(--accent);
-  --bs-pagination-active-border-color: var(--accent);
+  --bs-pagination-active-color: var(--nt-on-accent);
+  --bs-pagination-active-bg: var(--nt-accent);
+  --bs-pagination-active-border-color: var(--nt-accent);
   --bs-pagination-disabled-color: var(--ink-muted);
   --bs-pagination-disabled-bg: var(--surface);
   --bs-pagination-disabled-border-color: var(--line);
@@ -398,8 +398,6 @@ form .input-group > input.form-control { width: 1% !important; max-width: none; 
 .login-box-msg { color: var(--ink-muted); }
 
 /* Selector de tema (static/peripatos-admin/admin.js) */
-.pt-admin-theme { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-2); }
-.pt-admin-theme .form-select { width: auto; min-width: 150px; font-size: 13px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }

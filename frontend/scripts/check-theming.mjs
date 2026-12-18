@@ -23,6 +23,8 @@ const SRC = join(ROOT, "src");
 const TOKENS = join(SRC, "styles", "tokens.css");
 /** Estilo común (design-system/sync.py): también define valores, generados desde design-system/tokens.json. */
 const GRAFITO = join(SRC, "styles", "grafito.css");
+/** Ficheros de la plantilla (design-system/sync.py): el tema y el marco. Se revisan en frontend-template. */
+const TEMPLATE_DIRS = ["theme", "theming", "apps"].map((d) => join(SRC, d) + "/");
 
 const problems = [];
 const report = (file, line, rule, msg) => problems.push({ file: relative(ROOT, file), line, rule, msg });
@@ -126,7 +128,7 @@ for (const file of files) {
   if (!isCss && !isTs) continue;
   const text = isCss ? stripBlockComments(readFileSync(file, "utf8")) : readFileSync(file, "utf8");
   for (const m of text.matchAll(isCss ? /(?<![\w-])--([\w-]+)\s*:/g : /["'`]--([\w-]+)["'`]\s*:/g)) defined.add(m[1]);
-  const inTheme = file === TOKENS || file === GRAFITO;
+  const inTheme = file === TOKENS || file === GRAFITO || TEMPLATE_DIRS.some((d) => file.startsWith(d));
   if (!inTheme) {
     text.split("\n").forEach((line, i) => {
       for (const m of line.matchAll(/var\(\s*--([\w-]+)(\$\{)?/g)) used.push({ file, line: i + 1, name: m[1], dynamic: !!m[2] });

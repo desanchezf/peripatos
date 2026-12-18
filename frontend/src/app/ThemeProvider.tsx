@@ -1,58 +1,26 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import { useSyncExternalStore } from 'react'
+import { APP_ID } from '../app.config'
+import { initialTheme, type Mode } from '../theming/ThemeProvider'
 
-export type Palette = 'grafito' | 'lava' | 'citrus' | 'bloom'
-export type Mode = 'light' | 'dark'
-export type ThemeId = `${Palette}-${Mode}`
-
-// v2: el estilo común (grafito) es el tema por defecto; las elecciones anteriores no se arrastran
-const KEY = 'nt-theme-v2'
-const THEMES: ThemeId[] = ['grafito-light', 'grafito-dark', 'lava-light', 'lava-dark', 'citrus-light', 'citrus-dark', 'bloom-light', 'bloom-dark']
-
-interface ThemeState {
-  theme: ThemeId
-  palette: Palette
-  mode: Mode
-  setTheme(t: ThemeId): void
-  setPalette(p: Palette): void
-  setMode(m: Mode): void
+/** Aplica el tema guardado antes de pintar nada (también en /login, que no lleva el marco). */
+export function applyStoredTheme() {
+  const { palette, mode } = initialTheme(APP_ID)
+  const html = document.documentElement
+  html.dataset.app = APP_ID
+  html.dataset.palette = palette
+  html.dataset.mode = mode
 }
 
-const Ctx = createContext<ThemeState | null>(null)
-
-function initial(): ThemeId {
-  try {
-    const t = localStorage.getItem(KEY) as ThemeId | null
-    if (t && THEMES.includes(t)) return t
-  } catch { /* sin localStorage: tema del sistema */ }
-  const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches
-  return dark ? 'grafito-dark' : 'grafito-light'
+function subscribe(onChange: () => void) {
+  const observer = new MutationObserver(onChange)
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-palette', 'data-mode'] })
+  return () => observer.disconnect()
 }
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeId>(() => {
-    const t = initial()
-    document.documentElement.dataset.theme = t
-    return t
-  })
+const read = () => `${document.documentElement.dataset.palette ?? ''}|${document.documentElement.dataset.mode ?? 'light'}`
 
-  // El atributo se cambia antes de volver a pintar: gráficos, Mermaid y CodeMirror leen ya los tokens nuevos
-  const setTheme = (t: ThemeId) => {
-    document.documentElement.dataset.theme = t
-    try { localStorage.setItem(KEY, t) } catch { /* se pierde al recargar */ }
-    setThemeState(t)
-  }
-
-  const [palette, mode] = theme.split('-') as [Palette, Mode]
-  return (
-    <Ctx value={{ theme, palette, mode, setTheme, setPalette: (p) => setTheme(`${p}-${mode}`), setMode: (m) => setTheme(`${palette}-${m}`) }}>
-      {children}
-    </Ctx>
-  )
-}
-
-// oxlint-disable-next-line react/only-export-components
-export const useTheme = () => {
-  const c = useContext(Ctx)
-  if (!c) throw new Error('useTheme fuera de ThemeProvider')
-  return c
+/** Tema actual (lo cambia el selector del marco de la plantilla): para lo que no se pinta con CSS, como el EPUB. */
+export function useTheme(): { palette: string; mode: Mode } {
+  const [palette, mode] = useSyncExternalStore(subscribe, read).split('|')
+  return { palette, mode: mode as Mode }
 }

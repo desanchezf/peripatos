@@ -7,6 +7,8 @@ const backend = process.env.BACKEND_URL ?? 'http://localhost:8001'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Los ficheros de la plantilla (design-system/sync.py) importan react-router-dom; aquí es react-router
+  resolve: { alias: { 'react-router-dom': 'react-router' } },
   server: {
     // Mismo origen para el navegador: la sesión y el CSRF de Django funcionan sin CORS
     proxy: {

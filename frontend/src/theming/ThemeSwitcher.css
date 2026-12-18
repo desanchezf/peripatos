@@ -1,0 +1,97 @@
+/* Fichero del design system común (design-system/frontend/theming/ThemeSwitcher.css): lo copia sync.py. */
+.ah-theme-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-body);
+}
+
+.ah-theme-switcher__trigger,
+.ah-theme-switcher__icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+
+.ah-theme-switcher__trigger:focus-visible,
+.ah-theme-switcher__icon-btn:focus-visible,
+.ah-theme-switcher__option:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ah-theme-switcher__trigger {
+  font: 600 var(--fs-sm)/18px var(--font-body);
+  min-height: 40px;
+  padding: 6px 14px 6px 10px;
+}
+
+.ah-theme-switcher__icon-btn {
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+
+.ah-theme-switcher__swatches {
+  display: inline-flex;
+  gap: 3px;
+  flex: none;
+}
+
+.ah-theme-switcher__swatches i {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px var(--swatch-ring);
+}
+
+.ah-theme-switcher__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+  min-width: 240px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+}
+
+.ah-theme-switcher__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font: 500 var(--fs-md)/20px var(--font-body);
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-pill);
+}
+
+.ah-theme-switcher__option:hover {
+  background: var(--surface-2);
+}
+
+.ah-theme-switcher__option span {
+  flex: 1;
+}
+
+.ah-theme-switcher__check {
+  flex: none;
+  color: var(--primary);
+}
