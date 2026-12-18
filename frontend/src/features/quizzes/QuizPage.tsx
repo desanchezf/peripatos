@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import { api } from '../../api/client'
 import type { QuizDetail, QuizResult } from '../../api/types'
 import { Badge, Button, Card, EmptyState, Icon, Loading } from '../../components'
+import { StaffLink } from '../manage/kit'
 import { errorText } from '../../lib/format'
 
 export default function QuizPage() {
@@ -34,14 +35,17 @@ export default function QuizPage() {
 
   return (
     <div className="nt-page">
-      <header>
-        <Link to="/quizzes" className="pt-back"><Icon name="chevron-left" size={14} />Cuestionarios</Link>
-        <h1 className="t-title-1">{quiz.title}</h1>
-        {quiz.topic && <p className="nt-muted">{quiz.topic.name}</p>}
-        {quiz.description && <p>{quiz.description}</p>}
+      <header className="nt-page-head">
+        <div>
+          <Link to="/quizzes" className="pt-back"><Icon name="chevron-left" size={14} />Cuestionarios</Link>
+          <h1 className="t-title-1">{quiz.title}</h1>
+          {quiz.topic && <p className="nt-muted">{quiz.topic.name}</p>}
+          {quiz.description && <p>{quiz.description}</p>}
+        </div>
+        <StaffLink to={`/quizzes/${quiz.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
       </header>
 
-      {quiz.questions.length === 0 && <EmptyState icon="task" title="Este cuestionario aún no tiene preguntas" />}
+      {quiz.questions.length === 0 && <EmptyState icon="task" title="Este cuestionario aún no tiene preguntas" create={{ to: `/quizzes/${quiz.id}/edit`, label: 'Añadir preguntas' }} />}
 
       {result && (
         <div className="pt-score" role="status">

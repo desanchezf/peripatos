@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import { api, ApiError } from '../../api/client'
 import { useAuth } from '../../auth/AuthContext'
 import type { ChatStep, Conversation } from '../../api/types'
@@ -158,9 +158,9 @@ export default function AssistantPage() {
   if (chat.models.length === 0 && !conversations.data?.results.length) {
     return (
       <div className="nt-page">
-        <EmptyState icon="chat" title="No hay modelos disponibles" adminPath="/admin/assistant/llmmodel/">
+        <EmptyState icon="chat" title="No hay modelos disponibles" create={{ to: '/assistant/models', label: 'Configurar modelos' }}>
           {user?.is_staff
-            ? 'Para usar Claude hay que definir ANTHROPIC_API_KEY; para modelos locales, levantar el perfil ollama y añadir el modelo al catálogo.'
+            ? 'Para usar Claude hay que definir ANTHROPIC_API_KEY; para modelos locales, arrancar Ollama y añadir el modelo al catálogo.'
             : 'Podrás usar el asistente cuando la administración configure un modelo.'}
         </EmptyState>
       </div>
@@ -195,6 +195,7 @@ export default function AssistantPage() {
               {chat.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
           ) : <span className="nt-muted t-caption">Sin modelos disponibles</span>}
+          {user?.is_staff && <Link className="nt-iconbtn" to="/assistant/models" aria-label="Configurar modelos" title="Configurar modelos"><Icon name="settings" size={16} /></Link>}
         </header>
         <Messages chat={chat} />
         <Composer chat={chat} />

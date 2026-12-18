@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../api/client'
 import type { Material } from '../../api/types'
 import { Badge, Card, EmptyState, Loading } from '../../components'
+import { StaffLink } from '../manage/kit'
 
 const FORMAT_LABEL = { pdf: 'PDF', epub: 'EPUB', text: 'Texto' }
 
@@ -27,8 +28,9 @@ export default function ReadingsPage() {
           <h1 className="t-title-1">Lecturas</h1>
           <p className="nt-muted">Teoría y libros, y continúa siempre por donde ibas.</p>
         </div>
+        {data.length > 0 && <StaffLink to="/readings/new" icon="upload">Subir lectura</StaffLink>}
       </header>
-      {data.length === 0 && <EmptyState icon="book" title="Aún no hay lecturas" adminPath="/admin/theory/material/add/" />}
+      {data.length === 0 && <EmptyState icon="book" title="Aún no hay lecturas" create={{ to: '/readings/new', label: 'Subir lectura' }} />}
       {groups.map((group) => (
         <Card key={group.title} title={group.title} padding={false} actions={<span className="nt-nav-count">{group.items.length}</span>}>
           <ul className="pt-list">

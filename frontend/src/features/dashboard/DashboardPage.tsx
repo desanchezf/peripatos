@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api } from '../../api/client'
 import type { Dashboard } from '../../api/types'
 import { Badge, Card, Icon, IconButton, Loading, type IconName } from '../../components'
+import { StaffLink } from '../manage/kit'
 
 function Metric({ to, icon, label, value, detail, percent, className }: {
   to: string
@@ -24,15 +25,16 @@ function Metric({ to, icon, label, value, detail, percent, className }: {
   )
 }
 
-function PendingList<T extends { id: number | string }>({ title, icon, items, empty, render }: {
+function PendingList<T extends { id: number | string }>({ title, icon, items, empty, render, action }: {
   title: string
+  action?: ReactNode
   icon: IconName
   items: T[]
   empty: string
   render: (item: T) => ReactNode
 }) {
   return (
-    <Card title={title} icon={icon} padding={false} actions={<span className="nt-nav-count">{items.length}</span>}>
+    <Card title={title} icon={icon} padding={false} actions={<>{action}<span className="nt-nav-count">{items.length}</span></>}>
       {items.length === 0
         ? <p className="pt-list-empty nt-muted">{empty}</p>
         : <ul className="pt-list">{items.map((item) => <li key={item.id}>{render(item)}</li>)}</ul>}
@@ -87,6 +89,7 @@ export default function DashboardPage() {
       <section className="pt-dash-lists" aria-label="Pendiente">
         <PendingList
           title="Avisos" icon="alert" items={data.notices} empty="Sin avisos."
+          action={<StaffLink to="/notices" icon="edit" variant="ghost">Gestionar</StaffLink>}
           render={(notice) => (
             <div className="pt-row">
               <div className="nt-grow">

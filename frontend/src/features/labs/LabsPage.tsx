@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import type { Lab } from '../../api/types'
 import { Badge, Card, EmptyState, Loading } from '../../components'
 import { formatDay } from '../../lib/format'
+import { StaffLink } from '../manage/kit'
 
 export function LabStatus({ lab }: { lab: Lab }) {
   const latest = lab.submissions[0]
@@ -24,9 +25,10 @@ export default function LabsPage() {
           <h1 className="t-title-1">Laboratorios</h1>
           <p className="nt-muted">Lee el enunciado y la teoría, y sube tu solución.</p>
         </div>
+        {data.length > 0 && <StaffLink to="/labs/new">Nuevo laboratorio</StaffLink>}
       </header>
       {data.length === 0
-        ? <EmptyState icon="flask" title="Aún no hay laboratorios" adminPath="/admin/labs/lab/add/" />
+        ? <EmptyState icon="flask" title="Aún no hay laboratorios" create={{ to: '/labs/new', label: 'Nuevo laboratorio' }} />
         : (
           <Card padding={false}>
             <ul className="pt-list">

@@ -120,6 +120,7 @@ export interface PathSummary {
   done_nodes: number
   percent: number
   enrolled: boolean
+  published: boolean
 }
 
 export interface PathDetail extends PathSummary {

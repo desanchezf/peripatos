@@ -38,14 +38,16 @@ def path_summary(path, statuses, enrolled):
         "done_nodes": done,
         "percent": round(100 * done / counted) if counted else 0,
         "enrolled": enrolled,
+        "published": path.published,
     }
 
 
 class CareerPathViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = None
-    queryset = CareerPath.objects.filter(published=True).prefetch_related(
-        "stages__nodes__material", "stages__nodes__quiz", "stages__nodes__lab", "stages__nodes__training"
-    )
+    def get_queryset(self):
+        # Staff ve también los borradores para poder revisarlos antes de publicarlos
+        queryset = CareerPath.objects.all() if self.request.user.is_staff else CareerPath.objects.filter(published=True)
+        return queryset.prefetch_related("stages__nodes__material", "stages__nodes__quiz", "stages__nodes__lab", "stages__nodes__training")
 
     def _statuses(self):
         return dict(NodeProgress.objects.filter(user=self.request.user).values_list("node_id", "status"))

@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import type { Lab } from '../../api/types'
 import { Badge, Button, Card, Icon, Loading, Markdown, TextField } from '../../components'
 import { errorText, formatDay, formatSize } from '../../lib/format'
+import { StaffLink } from '../manage/kit'
 import { LabStatus } from './LabsPage'
 
 const MAX_SIZE = 25 * 1024 * 1024
@@ -53,7 +54,10 @@ export default function LabPage() {
           <h1 className="t-title-1">{lab.title}</h1>
           {lab.due_date && <p className="nt-muted">Fecha límite: {formatDay(lab.due_date)}</p>}
         </div>
-        <LabStatus lab={lab} />
+        <div className="pt-head-actions">
+          <StaffLink to={`/labs/${lab.id}/edit`} icon="edit" variant="secondary">Editar y revisar entregas</StaffLink>
+          <LabStatus lab={lab} />
+        </div>
       </header>
 
       <div className="pt-lab">

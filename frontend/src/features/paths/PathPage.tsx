@@ -5,6 +5,7 @@ import { api } from '../../api/client'
 import type { NodeStatus, PathDetail, PathNode } from '../../api/types'
 import { Badge, Button, Icon, IconButton, Loading, Markdown, type IconName } from '../../components'
 import { errorText } from '../../lib/format'
+import { StaffLink } from '../manage/kit'
 
 const STATUS: { id: NodeStatus; label: string; icon: IconName }[] = [
   { id: 'pending', label: 'Pendiente', icon: 'minus' },
@@ -75,6 +76,8 @@ export default function PathPage() {
           <h1 className="t-title-1">{path.title}</h1>
           {path.summary && <p className="nt-muted">{path.summary}</p>}
         </div>
+        <div className="pt-head-actions">
+        <StaffLink to={`/paths/${path.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
         {path.enrolled
           ? (
             <div className="nt-toolbar">
@@ -86,6 +89,7 @@ export default function PathPage() {
             </div>
           )
           : <Button variant="primary" icon="check" disabled={enrollment.isPending} onClick={() => enrollment.mutate(true)}>Elegir esta trayectoria</Button>}
+        </div>
       </header>
 
       {path.description && <Markdown>{path.description}</Markdown>}

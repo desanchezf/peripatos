@@ -7,6 +7,7 @@ import { Badge, Button, Icon, IconButton, Loading, Markdown, TextField } from '.
 import { errorText } from '../../lib/format'
 import { useStoredState } from '../../lib/storage'
 import type { Place, TocItem, ViewerHandle } from './viewer'
+import { StaffLink } from '../manage/kit'
 
 const PdfView = lazy(() => import('./PdfView'))
 const EpubView = lazy(() => import('./EpubView'))
@@ -161,6 +162,7 @@ export default function ReaderPage() {
         <Button size="sm" icon={finished ? undefined : 'check'} disabled={setFinished.isPending} onClick={() => setFinished.mutate(!finished)}>
           {finished ? 'Marcar pendiente' : 'Marcar terminada'}
         </Button>
+        <StaffLink to={`/readings/${id}/edit`} icon="edit" variant="ghost">Editar</StaffLink>
         <IconButton icon="panel" label={panelOpen ? 'Ocultar el panel' : 'Mostrar el panel'} aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} />
       </header>
 

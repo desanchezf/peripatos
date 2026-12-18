@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { api } from '../../api/client'
 import type { PathSummary } from '../../api/types'
 import { Badge, EmptyState, Icon, Loading } from '../../components'
+import { StaffLink } from '../manage/kit'
 
 function PathCard({ path }: { path: PathSummary }) {
   return (
@@ -10,6 +11,7 @@ function PathCard({ path }: { path: PathSummary }) {
       <span className="pt-pathcard-head">
         <Icon name="graph" size={18} />
         <strong className="nt-grow">{path.title}</strong>
+        {!path.published && <Badge tone="warning">Borrador</Badge>}
         {path.enrolled && <Badge tone="accent" icon="check">Elegida</Badge>}
       </span>
       {path.summary && <span className="nt-muted">{path.summary}</span>}
@@ -32,8 +34,9 @@ export default function PathsPage() {
           <h1 className="t-title-1">Trayectorias</h1>
           <p className="nt-muted">Elige hacia dónde quieres crecer y sigue su mapa de temas.</p>
         </div>
+        {data.length > 0 && <StaffLink to="/paths/new">Nueva trayectoria</StaffLink>}
       </header>
-      {data.length === 0 && <EmptyState icon="graph" title="Aún no hay trayectorias" adminPath="/admin/roadmap/careerpath/add/" />}
+      {data.length === 0 && <EmptyState icon="graph" title="Aún no hay trayectorias" create={{ to: '/paths/new', label: 'Nueva trayectoria' }} />}
       {mine.length > 0 && (
         <section className="pt-paths-section">
           <h2 className="t-title-3">Tus trayectorias</h2>

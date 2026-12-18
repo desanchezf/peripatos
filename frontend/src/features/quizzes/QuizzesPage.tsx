@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api } from '../../api/client'
 import type { QuizSummary } from '../../api/types'
 import { Badge, Card, EmptyState, Loading } from '../../components'
+import { StaffLink } from '../manage/kit'
 
 export default function QuizzesPage() {
   const { data, isPending, error } = useQuery({ queryKey: ['quizzes'], queryFn: () => api<QuizSummary[]>('/api/quizzes/quizzes/') })
@@ -26,6 +27,7 @@ export default function QuizzesPage() {
           <h1 className="t-title-1">Cuestionarios</h1>
           <p className="nt-muted">Practica por tema y repite cuando quieras.</p>
         </div>
+        <div className="pt-head-actions">
         {topics.size > 1 && (
           <div className="nt-segmented" role="group" aria-label="Filtrar por tema">
             <button type="button" aria-pressed={selected === null} onClick={() => setSelected(null)}>Todos</button>
@@ -34,8 +36,10 @@ export default function QuizzesPage() {
             ))}
           </div>
         )}
+        {data.length > 0 && <StaffLink to="/quizzes/new">Nuevo cuestionario</StaffLink>}
+        </div>
       </header>
-      {data.length === 0 && <EmptyState icon="task" title="Aún no hay cuestionarios" adminPath="/admin/quizzes/quiz/add/" />}
+      {data.length === 0 && <EmptyState icon="task" title="Aún no hay cuestionarios" create={{ to: '/quizzes/new', label: 'Nuevo cuestionario' }} />}
       {groups.map(([id, topic]) => (
         <Card key={id ?? 'none'} title={topic.name} icon="task" padding={false} actions={<span className="nt-nav-count">{topic.quizzes.length}</span>}>
           {topic.description && <p className="pt-card-note nt-muted">{topic.description}</p>}

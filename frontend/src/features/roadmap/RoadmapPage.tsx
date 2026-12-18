@@ -4,6 +4,7 @@ import { api } from '../../api/client'
 import type { StepType, Training } from '../../api/types'
 import { Badge, EmptyState, Icon, Loading, Markdown, type IconName } from '../../components'
 import { formatDay } from '../../lib/format'
+import { StaffLink } from '../manage/kit'
 
 const STEP: Record<StepType, { icon: IconName; label: string; path: string }> = {
   reading: { icon: 'book', label: 'Lectura', path: '/readings' },
@@ -21,7 +22,7 @@ export default function RoadmapPage() {
     return (
       <div className="nt-page">
         <h1 className="t-title-1">Roadmap</h1>
-        <EmptyState icon="route" title="Aún no hay formaciones" adminPath="/admin/roadmap/training/add/">Cada formación tendrá aquí su propio roadmap.</EmptyState>
+        <EmptyState icon="route" title="Aún no hay formaciones" create={{ to: '/roadmap/new', label: 'Nueva formación' }}>Cada formación tendrá aquí su propio roadmap.</EmptyState>
       </div>
     )
   }
@@ -32,7 +33,10 @@ export default function RoadmapPage() {
   const nextStep = training.steps.find((step) => !step.done)
   return (
     <div className="nt-page nt-page-wide pt-roadmap">
-      <h1 className="t-title-1">Roadmap</h1>
+      <header className="nt-page-head">
+        <h1 className="t-title-1">Roadmap</h1>
+        <StaffLink to="/roadmap/new">Nueva formación</StaffLink>
+      </header>
       <div className="pt-roadmap-layout">
         <nav className="pt-training-list" aria-label="Formaciones">
           {data.map((item) => (
@@ -46,7 +50,10 @@ export default function RoadmapPage() {
 
         <section className="pt-training-detail">
           <header>
-            <h2 className="t-title-2">{training.title}</h2>
+            <div className="nt-page-head">
+              <h2 className="t-title-2">{training.title}</h2>
+              <StaffLink to={`/roadmap/${training.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
+            </div>
             <p className="nt-muted">
               {training.percent} % completado
               {training.target_date && ` · Objetivo: ${formatDay(training.target_date)}`}
@@ -55,7 +62,7 @@ export default function RoadmapPage() {
           </header>
 
           {training.steps.length === 0
-            ? <EmptyState icon="route" title="Esta formación aún no tiene pasos" adminPath={`/admin/roadmap/training/${training.id}/change/`} />
+            ? <EmptyState icon="route" title="Esta formación aún no tiene pasos" create={{ to: `/roadmap/${training.id}/edit`, label: 'Añadir pasos' }} />
             : (
               <ol className="pt-timeline">
                 {training.steps.map((step) => {
