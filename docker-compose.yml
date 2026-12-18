@@ -93,6 +93,9 @@ services:
     # Solo accesible desde el host local (no en 0.0.0.0)
     ports:
       - "127.0.0.1:8001:8000"
+    # Ollama nativo del host (OLLAMA_BASE_URL=http://host.docker.internal:11434): en colima no existe sin esto
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - .env
     environment:
@@ -190,6 +193,13 @@ services:
         condition: service_healthy
     networks:
       - backend
+    # La imagen trae un HEALTHCHECK HTTP al puerto 8000 que solo vale para el backend.
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A peripatos inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 30s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
     restart: unless-stopped
     mem_limit: 1g
     mem_reservation: 256m
@@ -226,6 +236,9 @@ services:
         condition: service_healthy
     networks:
       - backend
+    # beat no expone nada que comprobar; sin esto hereda el HEALTHCHECK HTTP del backend.
+    healthcheck:
+      disable: true
     restart: unless-stopped
     mem_limit: 256m
     mem_reservation: 64m
