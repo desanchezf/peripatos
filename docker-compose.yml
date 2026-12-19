@@ -3,7 +3,8 @@
 # Local (sin nginx):
 #   docker compose --profile local up -d --build
 #
-# Con modelos locales en el Asistente (Ollama, hasta 8 GB de RAM): añade --profile ollama
+# Modelos locales del Asistente: el Ollama nativo del host (ollama serve), en OLLAMA_BASE_URL.
+# Prometheus y Grafana (opcionales) van aparte: monitoring/docker-compose.yml.
 #
 # Producción (con nginx):
 #   COMPOSE_PROFILES=production
@@ -92,7 +93,7 @@ services:
     command: sh ${ENTRYPOINT_SCRIPT:-entrypoint.sh}
     # Solo accesible desde el host local (no en 0.0.0.0)
     ports:
-      - "127.0.0.1:8001:8000"
+      - "127.0.0.1:8006:8000"
     # Ollama nativo del host (OLLAMA_BASE_URL=http://host.docker.internal:11434): en colima no existe sin esto
     extra_hosts:
       - "host.docker.internal:host-gateway"
@@ -103,7 +104,7 @@ services:
       POSTGRES_HOST: postgres
       REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
       CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     volumes:
       - .:/code
       - media_data:/code/media
@@ -151,7 +152,7 @@ services:
       - ./frontend:/app
     # 5173 lo usa zero-toil en este equipo
     ports:
-      - "127.0.0.1:5174:5173"
+      - "127.0.0.1:5179:5173"
     depends_on:
       - backend
     networks:
@@ -243,112 +244,6 @@ services:
     mem_limit: 256m
     mem_reservation: 64m
 
-  # Opcional: modelos locales del Asistente. Descarga: docker exec peripatos-ollama ollama pull <modelo>
-  ollama:
-    image: ollama/ollama:0.40.15
-    container_name: peripatos-ollama
-    profiles: ["ollama"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    environment:
-      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-10m}
-      # Sin salida directa a Internet: solo a través de ollama-egress, que únicamente deja descargar modelos
-      HTTPS_PROXY: http://ollama-egress:8888
-      HTTP_PROXY: http://ollama-egress:8888
-      # La CLI de Ollama (healthcheck, ollama pull) habla con su propio servidor en 0.0.0.0
-      NO_PROXY: localhost,127.0.0.1,0.0.0.0,ollama
-    volumes:
-      - ollama_data:/root/.ollama
-    expose:
-      - "11434"
-    networks:
-      - backend
-      - ollama-egress
-    depends_on:
-      - ollama-egress
-    healthcheck:
-      test: ["CMD", "ollama", "list"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    mem_limit: ${OLLAMA_MEM_LIMIT:-8g}
-
-  # Proxy de salida de Ollama con lista blanca (ollama-egress/filter): el registro de modelos y nada más
-  ollama-egress:
-    build:
-      context: ./ollama-egress
-    container_name: peripatos-ollama-egress
-    profiles: ["ollama"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    read_only: true
-    expose:
-      - "8888"
-    networks:
-      - ollama-egress
-      - frontend
-    restart: unless-stopped
-    mem_limit: 64m
-
-  prometheus:
-    image: prom/prometheus:v2.52.0
-    container_name: peripatos-prometheus
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    ports:
-      - "127.0.0.1:9091:9090"
-    volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
-      - '--web.console.templates=/usr/share/prometheus/consoles'
-      - '--storage.tsdb.retention.time=200h'
-      - '--web.enable-lifecycle'
-    depends_on:
-      backend:
-        condition: service_started
-    networks:
-      - frontend
-      - backend
-    restart: unless-stopped
-    mem_limit: 512m
-    mem_reservation: 128m
-
-  grafana:
-    image: grafana/grafana:11.3.0
-    container_name: peripatos-grafana
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    ports:
-      - "127.0.0.1:3001:3000"
-    environment:
-      GF_SECURITY_ADMIN_USER: ${GF_SECURITY_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:-changeme}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_SECURITY_DISABLE_GRAVATAR: "true"
-      GF_AUTH_ANONYMOUS_ENABLED: "false"
-      GF_INSTALL_PLUGINS: ""
-    volumes:
-      - grafana_data:/var/lib/grafana
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-    depends_on:
-      - prometheus
-    networks:
-      - frontend
-    restart: unless-stopped
-    mem_limit: 256m
-    mem_reservation: 64m
-
   # Solo production: único servicio publicado hacia fuera (0.0.0.0)
   nginx:
     image: nginx:1.27-alpine
@@ -391,17 +286,10 @@ networks:
   backend:
     driver: bridge
     internal: true
-  # Ollama y su proxy de salida: sin acceso directo a Internet
-  ollama-egress:
-    driver: bridge
-    internal: true
 
 volumes:
   postgres_data:
   redis_data:
-  prometheus_data:
-  grafana_data:
   media_data:
   static_data:
   private_data:
-  ollama_data:

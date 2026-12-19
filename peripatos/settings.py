@@ -35,7 +35,7 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 if not IS_PROD:
     # Frontal de Vite: el navegador envía este origen y su proxy cambia el Host
-    CSRF_TRUSTED_ORIGINS += ["http://localhost:5174", "http://127.0.0.1:5174"]
+    CSRF_TRUSTED_ORIGINS += ["http://localhost:5179", "http://127.0.0.1:5179"]
 
 
 # Application definition
@@ -208,7 +208,9 @@ CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 
 # Asistente. Sin API key, los modelos de Claude no se ofrecen
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://ollama:11434")
+OLLAMA_BASE_URL = os.environ.get("OLLAMA_BASE_URL", "http://host.docker.internal:11434")
+# Cifra la conversación registrada en el admin (Asistente → Peticiones al modelo). Vacía: solo métricas
+ASSISTANT_LOG_SECRET_KEY = os.environ.get("ASSISTANT_LOG_SECRET_KEY", "")
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

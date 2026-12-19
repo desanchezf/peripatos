@@ -74,3 +74,58 @@ class Message(models.Model):
 
     def __str__(self):
         return f"{self.get_role_display()}: {self.content[:50]}"
+
+
+class Prompt(models.Model):
+    """Texto que se manda al modelo. Se crean solos con el texto del código (`prompt_texts.sync_default_prompts`); al
+    editarlo queda personalizado y deja de seguir al código hasta que se restaura."""
+
+    key = models.SlugField("clave", max_length=50, unique=True)
+    description = models.CharField("descripción", max_length=300, blank=True)
+    text = models.TextField("texto")
+    default_text = models.TextField("texto por defecto", blank=True, editable=False)
+    customized = models.BooleanField("personalizado", default=False, editable=False)
+    updated_at = models.DateTimeField("actualizado", auto_now=True)
+
+    class Meta:
+        ordering = ["key"]
+        verbose_name = "prompt"
+        verbose_name_plural = "prompts"
+
+    def __str__(self):
+        return self.key
+
+
+class LLMRequest(models.Model):
+    """Un mensaje del asistente: métricas en claro y la conversación cifrada (`crypto`). El registro que llevaba
+    aduana, dentro de la app."""
+
+    class Status(models.TextChoices):
+        COMPLETED = "completed", "Completada"
+        FAILED = "failed", "Fallida"
+
+    created_at = models.DateTimeField("fecha", auto_now_add=True, db_index=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+", verbose_name="usuario"
+    )
+    source = models.CharField("origen", max_length=50, blank=True)
+    provider = models.CharField("proveedor", max_length=20)
+    model = models.CharField("modelo", max_length=200)
+    status = models.CharField("estado", max_length=10, choices=Status)
+    error = models.CharField("error", max_length=300, blank=True)
+    request_enc = models.BinaryField("petición (cifrada)", null=True, blank=True)
+    response_enc = models.BinaryField("respuesta (cifrada)", null=True, blank=True)
+    request_bytes = models.PositiveIntegerField("bytes de la petición", default=0)
+    response_bytes = models.PositiveIntegerField("bytes de la respuesta", null=True, blank=True)
+    latency_ms = models.PositiveIntegerField("latencia (ms)", null=True, blank=True)
+    prompt_tokens = models.PositiveIntegerField("tokens de entrada", null=True, blank=True)
+    completion_tokens = models.PositiveIntegerField("tokens de salida", null=True, blank=True)
+    tokens_per_second = models.FloatField("tokens/s", null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "petición al modelo"
+        verbose_name_plural = "peticiones al modelo"
+
+    def __str__(self):
+        return f"{self.model} · {self.created_at:%Y-%m-%d %H:%M}"

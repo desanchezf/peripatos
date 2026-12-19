@@ -65,6 +65,27 @@
 
 .ah-app-shell__round-btn:hover { background: var(--surface-2); }
 
+/* Usuario con la sesión iniciada (cabecera) */
+.ah-app-shell__user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  max-width: 220px;
+  padding: 0 14px;
+  flex: none;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-sm, 13px);
+}
+.ah-app-shell__user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) {
+  .ah-app-shell__user { width: 40px; padding: 0; justify-content: center; }
+  .ah-app-shell__user-name { display: none; }
+}
+
 /* Compatibilidad: botón de texto en la cabecera (vistas que aún lo usan). */
 .ah-app-shell__nav-link {
   font: 500 var(--fs-md)/20px var(--font-body);

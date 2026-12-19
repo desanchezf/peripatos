@@ -30,6 +30,7 @@ export const router = createBrowserRouter([
           { path: 'paths/new', lazy: page(() => import('../features/manage/PathEditor')) },
           { path: 'paths/:id/edit', lazy: page(() => import('../features/manage/PathEditor')) },
           { path: 'assistant/models', lazy: page(() => import('../features/manage/ModelsPage')) },
+          { path: 'usage', lazy: page(() => import('../features/assistant/UsagePage')) },
           { path: 'notices', lazy: page(() => import('../features/manage/NoticesPage')) },
           { path: 'readings/:id', lazy: page(() => import('../features/readings/ReaderPage')) },
           { path: 'quizzes', lazy: page(() => import('../features/quizzes/QuizzesPage')) },

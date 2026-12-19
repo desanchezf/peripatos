@@ -1,11 +1,15 @@
 import json
+import time
 
 from django.http import StreamingHttpResponse
 from rest_framework import generics, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .models import Conversation, LLMModel, Message
+from . import llm_usage
+from .models import Conversation, LLMModel, LLMRequest, Message
 from .providers import ProviderError, stream_chat
 from .tools import Toolbox
 from .serializers import ChatSerializer, ConversationDetailSerializer, ConversationSerializer, LLMModelSerializer
@@ -57,15 +61,16 @@ class ConversationViewSet(viewsets.ModelViewSet):
 
         history = [{"role": m.role, "content": m.content} for m in conversation.messages.all()]
         response = StreamingHttpResponse(
-            self.event_stream(conversation, model, history, Toolbox(request.user)), content_type="text/event-stream"
+            self.event_stream(conversation, model, history, Toolbox(request.user), request.user), content_type="text/event-stream"
         )
         response["Cache-Control"] = "no-cache"
         response["X-Accel-Buffering"] = "no"  # que nginx no acumule la respuesta
         return response
 
-    def event_stream(self, conversation, model, history, toolbox=None):
+    def event_stream(self, conversation, model, history, toolbox=None, user=None):
         text, steps = [], []
         usage = {"input_tokens": 0, "output_tokens": 0}
+        started, error = time.monotonic(), ""
         try:
             for event in stream_chat(model, history, toolbox):
                 if event["type"] == "usage":
@@ -78,8 +83,20 @@ class ConversationViewSet(viewsets.ModelViewSet):
                     text.append(event["text"])
                 yield sse(event)
         except ProviderError as exc:
-            yield sse({"type": "error", "message": str(exc)})
+            error = str(exc)
+            yield sse({"type": "error", "message": error})
         finally:
+            llm_usage.record(
+                user=user,
+                provider=model.provider,
+                model=model.name,
+                request={"model": model.name, "messages": history},
+                response={"text": "".join(text), "steps": steps, "usage": usage} if text or steps else None,
+                latency_s=time.monotonic() - started,
+                input_tokens=usage["input_tokens"] or None,
+                output_tokens=usage["output_tokens"] or None,
+                error=error or ("" if text or steps else "sin respuesta"),
+            )
             # Se guarda lo recibido aunque el usuario pare la respuesta
             if text or steps:
                 Message.objects.create(
@@ -91,3 +108,14 @@ class ConversationViewSet(viewsets.ModelViewSet):
                     steps=steps,
                 )
         yield sse({"type": "done"})
+
+
+class UsageView(APIView):
+    """GET /api/assistant/usage/?days=30: uso del modelo del usuario (el de todos, en el admin)."""
+
+    def get(self, request):
+        try:
+            days = min(max(int(request.query_params.get("days", 30)), 1), 365)
+        except ValueError:
+            days = 30
+        return Response(llm_usage.summary(LLMRequest.objects.filter(user=request.user), days))

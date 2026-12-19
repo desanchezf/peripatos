@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Shield, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
@@ -43,6 +43,9 @@ export interface AppShellProps {
   collapsibleGroups?: boolean;
   /** Botones de la cabecera, antes del selector de tema. */
   actions?: ReactNode;
+  /** Botón al admin de Django en la cabecera (`/admin/`, que el frontal reenvía al backend). `false` lo oculta (p. ej.
+   * para quien no es staff). */
+  adminUrl?: string | false;
   /** Encima del contenido, bajo la cabecera (pestañas). */
   contentTop?: ReactNode;
   /** Escritorio: panel a la derecha del contenido (asistente). */
@@ -87,10 +90,13 @@ function Brand({ app, compact = false }: { app: AppId; compact?: boolean }) {
 }
 
 export function AppShell({
-  app, sections, children, sidebarTop, groupContent = {}, groupOrder, collapsibleGroups = false, actions: extraActions, contentTop, aside, collapsed: controlled, onCollapsedChange,
+  app, sections, children, sidebarTop, groupContent = {}, groupOrder, collapsibleGroups = false, actions: extraActions, adminUrl = "/admin/", contentTop, aside, collapsed: controlled, onCollapsedChange,
 }: AppShellProps) {
   const { theme, setPalette, toggleMode, reset } = useAppTheme(app);
-  const { isAuthenticated, logout } = useAuth();
+  const { isAuthenticated, logout, user } = useAuth();
+  // Cada app tiene su forma de usuario: OIDC (name, email, sub) o sesión de Django (username)
+  const who = user as { name?: string; username?: string; email?: string; sub?: string } | null;
+  const userLabel = who?.name || who?.username || who?.email || who?.sub || "";
   useGoogleFont(APP_FONT_URL[app]);
 
   useEffect(() => {
@@ -144,7 +150,18 @@ export function AppShell({
   const actions = (
     <div className="ah-app-shell__actions">
       {extraActions}
+      {adminUrl && isAuthenticated && (
+        <a className="ah-app-shell__round-btn" href={adminUrl} aria-label="Administración (Django)" title="Administración (Django)">
+          <Shield size={18} aria-hidden />
+        </a>
+      )}
       <ThemeSwitcher app={app} theme={theme} onPaletteChange={setPalette} onToggleMode={toggleMode} onReset={reset} />
+      {isAuthenticated && userLabel && (
+        <span className="ah-app-shell__user" title={who?.email && who.email !== userLabel ? `${userLabel} · ${who.email}` : `Sesión iniciada como ${userLabel}`}>
+          <UserRound size={16} aria-hidden />
+          <span className="ah-app-shell__user-name">{userLabel}</span>
+        </span>
+      )}
       {isAuthenticated && (
         <button type="button" className="ah-app-shell__round-btn" onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión">
           <LogOut size={18} aria-hidden />

@@ -39,7 +39,10 @@ class ProviderError(Exception):
 
 
 def system_prompt(toolbox):
-    return f"{SYSTEM_PROMPT}\n\n{RULES if toolbox else NO_TOOLS_PROMPT}"
+    """Los textos del admin (Asistente → Prompts) si se han personalizado; si no, los de aquí."""
+    from .prompt_texts import get
+
+    return f"{get('sistema')}\n\n{get('reglas') if toolbox else get('sin_herramientas')}"
 
 
 def run_tool(toolbox, name, arguments):

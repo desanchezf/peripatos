@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
 // En Docker el backend es http://backend:8000; fuera de Docker, el puerto publicado
-const backend = process.env.BACKEND_URL ?? 'http://localhost:8001'
+const backend = process.env.BACKEND_URL ?? 'http://localhost:8006'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
