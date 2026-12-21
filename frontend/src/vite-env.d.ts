@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
-// Los ficheros de la plantilla importan react-router-dom: aquí es react-router (alias en vite.config.ts)
-declare module 'react-router-dom' {
-  export * from 'react-router'
+interface ImportMetaEnv {
+  readonly VITE_AUTH_MODE?: string;
+  readonly VITE_OIDC_ISSUER?: string;
+  readonly VITE_OIDC_CLIENT_ID?: string;
 }

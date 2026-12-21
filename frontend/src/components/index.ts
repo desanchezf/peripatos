@@ -1,9 +1,5 @@
-export { Badge, type BadgeProps, type Tone } from './Badge'
-export { Button, type ButtonProps } from './Button'
-export { Card, type CardProps } from './Card'
-export { Icon, type IconName, type IconProps } from './Icon'
-export { IconButton, type IconButtonProps } from './IconButton'
-export { Markdown } from './Markdown'
-export { NavItem, type NavItemProps } from './NavItem'
-export { TextField, type TextFieldProps } from './TextField'
-export { EmptyState, Loading } from './States'
+/**
+ * Componentes base del design system (src/components/ui/): vienen de la plantilla y solo consumen tokens. Una app no
+ * los modifica: si necesita otra cosa, la compone en src/apps/ o propone el cambio en frontend-template.
+ */
+export * from "./ui";

@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@import "../theme/tokens.css";
+
+/*
+ * Mapeo de los tokens del design system a Tailwind (tarea 4 de
+ * design-system/IMPLEMENTAR.md). Sin `inline`: los utilities generados
+ * guardan la indirección var(--...) para seguir reaccionando en caliente
+ * a los cambios de [data-app]/[data-palette]/[data-mode] (no hace falta
+ * rebuild al cambiar de tema).
+ *
+ * Los namespaces --font-, --radius- y --shadow- de Tailwind usan los
+ * mismos nombres que las variables fuente de src/theme/tokens.css: sin este alias
+ * intermedio, "--font-display: var(--font-display)" sería autorreferente
+ * y quedaría inválido.
+ */
+:root {
+  --ah-font-display: var(--font-display);
+  --ah-font-body: var(--font-body);
+  --ah-font-mono: var(--font-mono);
+  --ah-radius-card: var(--radius-card);
+  --ah-radius-control: var(--radius-control);
+  --ah-radius-hairline: var(--radius-hairline);
+  --ah-radius-xs: var(--radius-xs);
+  --ah-radius-tag: var(--radius-tag);
+  --ah-radius-snug: var(--radius-snug);
+  --ah-radius-sm: var(--radius-sm);
+  --ah-radius-md: var(--radius-md);
+  --ah-radius-lg: var(--radius-lg);
+  --ah-radius-pill: var(--radius-pill);
+  --ah-shadow-1: var(--shadow-1);
+  --ah-shadow-2: var(--shadow-2);
+  --ah-shadow-popover: var(--shadow-popover);
+}
+
+@theme {
+  /* Color — tokens semánticos, nunca los swatches crudos de palettes.json. */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
+  --color-link: var(--link);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-warning: var(--warning);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative-soft: var(--negative-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-focus: var(--focus);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-overlay: var(--overlay);
+  --color-on-overlay: var(--on-overlay);
+
+  /* fontFamily: display / body / mono */
+  --font-display: var(--ah-font-display);
+  --font-body: var(--ah-font-body);
+  --font-mono: var(--ah-font-mono);
+
+  /* borderRadius: card / control (+ la escala fija de tokens.json) */
+  --radius-card: var(--ah-radius-card);
+  --radius-control: var(--ah-radius-control);
+  --radius-hairline: var(--ah-radius-hairline);
+  --radius-xs: var(--ah-radius-xs);
+  --radius-tag: var(--ah-radius-tag);
+  --radius-snug: var(--ah-radius-snug);
+  --radius-sm: var(--ah-radius-sm);
+  --radius-md: var(--ah-radius-md);
+  --radius-lg: var(--ah-radius-lg);
+  --radius-pill: var(--ah-radius-pill);
+
+  /* sombras: src/theme/tokens.css (:root) */
+  --shadow-1: var(--ah-shadow-1);
+  --shadow-2: var(--ah-shadow-2);
+  --shadow-popover: var(--ah-shadow-popover);
+
+  /* spacing: tokens.json (space-1=4px … space-20=80px) coincide 1:1 con la
+     escala por defecto de Tailwind (--spacing * N); se deja explícito. */
+  --spacing: 4px;
+}

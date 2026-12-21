@@ -1,0 +1,14 @@
+# Manifiesto de la app para el hub (lo leen platform y el portal).
+name: peripatos
+title: Peripatos
+description: "Lecturas, laboratorios, quizzes y rutas de aprendizaje"
+icon: "fas fa-book-open"
+theme:
+  palette: grafito
+  mode: dark
+endpoints:
+  api: /api/
+  health: /health
+  metrics: /metrics
+  admin: /admin/
+  mcp: /mcp

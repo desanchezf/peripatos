@@ -1,0 +1,314 @@
+"""Settings de Peripatos.
+
+Toda la configuración llega por variables de entorno (documentadas en `.env.example` en la raíz del repo).
+No hay ficheros de settings por entorno: `DJANGO_ENV=production` endurece la seguridad y `DEBUG=1` solo
+se acepta fuera de producción.
+"""
+
+from pathlib import Path
+
+import environ
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+env = environ.Env()
+
+APP_NAME = env("APP_NAME", default="peripatos")
+APP_TITLE = env("APP_TITLE", default="Peripatos")
+DJANGO_ENV = env("DJANGO_ENV", default="local")
+IS_PROD = DJANGO_ENV == "production"
+DEBUG = env.bool("DEBUG", default=False) and not IS_PROD
+
+SECRET_KEY = env("SECRET_KEY", default="" if IS_PROD else "django-insecure-solo-para-desarrollo")
+if not SECRET_KEY:
+    raise environ.ImproperlyConfigured("SECRET_KEY es obligatoria en producción")
+
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "backend"])
+CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
+
+INSTALLED_APPS = [
+    "jazzmin",
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "import_export",
+    "rest_framework",
+    "corsheaders",
+    "django_prometheus",
+    "mozilla_django_oidc",
+    "django_celery_beat",
+    "common.apps.CommonConfig",
+    "assistant.apps.AssistantConfig",
+    "peripatos.apps.AppConfig",
+    "theory",
+    "quizzes",
+    "labs",
+    "roadmap",
+    "dashboard",
+]
+
+MIDDLEWARE = [
+    "django_prometheus.middleware.PrometheusBeforeMiddleware",
+    "common.middleware.RequestContextMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_prometheus.middleware.PrometheusAfterMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+WSGI_APPLICATION = "config.wsgi.application"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        # Antes que las plantillas de Jazzmin: common/templates extiende su admin (tema y login OIDC).
+        "DIRS": [BASE_DIR / "common" / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "common.context_processors.theme",
+            ],
+        },
+    },
+]
+
+# --- Base de datos ----------------------------------------------------------------------------------------------
+DATABASES = {
+    "default": env.db("DATABASE_URL", default="postgres://postgres:postgres@localhost:5432/peripatos"),
+}
+DATABASES["default"]["ENGINE"] = DATABASES["default"]["ENGINE"].replace(
+    "django.db.backends.", "django_prometheus.db.backends."
+)
+DATABASES["default"]["CONN_MAX_AGE"] = env.int("DB_CONN_MAX_AGE", default=60)
+DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# --- Redis (caché y broker de Celery) --------------------------------------------------
+# En `platform` cada app tiene su usuario ACL de Redis y solo puede usar las claves con su prefijo.
+REDIS_URL = env("REDIS_URL", default="")
+REDIS_KEY_PREFIX = env("REDIS_KEY_PREFIX", default=APP_NAME)
+if REDIS_URL:
+    CACHES = {
+        "default": {
+            "BACKEND": "django_redis.cache.RedisCache",
+            "LOCATION": REDIS_URL,
+            "KEY_PREFIX": REDIS_KEY_PREFIX,
+            "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        }
+    }
+else:
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL or "memory://")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=REDIS_URL or "cache+memory://")
+CELERY_BROKER_TRANSPORT_OPTIONS = {"global_keyprefix": f"{REDIS_KEY_PREFIX}:celery:"}
+CELERY_RESULT_BACKEND_TRANSPORT_OPTIONS = {"global_keyprefix": f"{REDIS_KEY_PREFIX}:celery:"}
+CELERY_TASK_ALWAYS_EAGER = env.bool("CELERY_TASK_ALWAYS_EAGER", default=False)
+CELERY_TIMEZONE = env("TIME_ZONE", default="Europe/Madrid")
+CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+# Copia de seguridad al repo data-backup (common/backup.py), si DATA_BACKUP_CRON está definida.
+from common.backup_schedule import beat_schedule as _data_backup_schedule  # noqa: E402
+
+CELERY_BEAT_SCHEDULE = {**globals().get("CELERY_BEAT_SCHEDULE", {}), **_data_backup_schedule()}
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+
+# --- Identidad: OIDC contra el IdP de platform (Authentik) ------------------------------------------------------
+# El frontend obtiene el token (Authorization Code + PKCE) y el backend lo valida con el JWKS del emisor.
+# El usuario es el `sub` del token; cada app guarda su perfil local en HUB_PROFILE_MODEL.
+OIDC_ISSUER = env("OIDC_ISSUER", default="").rstrip("/")
+OIDC_CLIENT_ID = env("OIDC_CLIENT_ID", default="")
+OIDC_AUDIENCE = env.list("OIDC_AUDIENCE", default=[OIDC_CLIENT_ID] if OIDC_CLIENT_ID else [])
+OIDC_JWKS_URL = env("OIDC_JWKS_URL", default=f"{OIDC_ISSUER}/jwks/" if OIDC_ISSUER else "")
+OIDC_ALGORITHMS = env.list("OIDC_ALGORITHMS", default=["RS256", "ES256"])
+OIDC_LEEWAY_SECONDS = env.int("OIDC_LEEWAY_SECONDS", default=30)
+HUB_PROFILE_MODEL = "peripatos.Profile"
+# Login del frontend: "oidc" (IdP de platform), "local" (usuario y contraseña de Django: common/local_auth.py y
+# `manage.py ensure_user`) o "dev" (sin login: las peticiones sin token son de AUTH_DEV_SUB, solo con DEBUG=1).
+AUTH_MODE = env("AUTH_MODE", default="oidc")
+AUTH_LOCAL_TOKEN_HOURS = env.int("AUTH_LOCAL_TOKEN_HOURS", default=12)
+AUTH_DEV_SUB = env("AUTH_DEV_SUB", default="") if DEBUG and AUTH_MODE == "dev" else ""
+
+# Admin (Jazzmin): login con un cliente OIDC confidencial propio. Sin él, usuario y contraseña locales
+# (ADMIN_USERNAME / ADMIN_PASSWORD, ver `manage.py ensure_admin`).
+OIDC_RP_CLIENT_ID = env("OIDC_ADMIN_CLIENT_ID", default="")
+OIDC_RP_CLIENT_SECRET = env("OIDC_ADMIN_CLIENT_SECRET", default="")
+OIDC_ADMIN_GROUP = env("OIDC_ADMIN_GROUP", default="hub-admins")
+# Endpoints de Authentik a partir del emisor (https://<host>/application/o/<slug>/); se pueden fijar a mano.
+_authentik = OIDC_ISSUER.split("/application/o/")[0] + "/application/o" if OIDC_ISSUER else ""
+OIDC_OP_AUTHORIZATION_ENDPOINT = env("OIDC_AUTHORIZATION_ENDPOINT", default=f"{_authentik}/authorize/")
+OIDC_OP_TOKEN_ENDPOINT = env("OIDC_TOKEN_ENDPOINT", default=f"{_authentik}/token/")
+OIDC_OP_USER_ENDPOINT = env("OIDC_USERINFO_ENDPOINT", default=f"{_authentik}/userinfo/")
+OIDC_OP_JWKS_ENDPOINT = OIDC_JWKS_URL
+OIDC_RP_SIGN_ALGO = "RS256"
+OIDC_RP_SCOPES = "openid email profile"
+ADMIN_OIDC_ENABLED = bool(OIDC_RP_CLIENT_ID and OIDC_RP_CLIENT_SECRET and OIDC_ISSUER)
+LOGIN_REDIRECT_URL = "/admin/"
+LOGOUT_REDIRECT_URL = "/admin/"
+
+AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
+if ADMIN_OIDC_ENABLED:
+    AUTHENTICATION_BACKENDS.insert(0, "common.oidc_admin.AdminOIDCBackend")
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        # Solo el token OIDC: la API no acepta la sesión del admin (request.user es siempre un HubUser con `sub`).
+        "common.auth.OIDCBearerAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PAGINATION_CLASS": "common.pagination.StandardPagination",
+    "PAGE_SIZE": 50,
+}
+
+# --- LLM: Ollama nativo en el host ----------------------------------------------------------------------------
+# common.llm.ports.LLMPort es el puerto; OllamaAdapter el adaptador real. Modelos, prompts y registro de uso: app
+# `assistant` (admin). LLM_MODEL y LLM_VISION_MODEL son los predeterminados si no hay modelos dados de alta.
+LLM_ADAPTER = env("LLM_ADAPTER", default="common.llm.adapters.OllamaAdapter")
+OLLAMA_URL = env("OLLAMA_URL", default="http://host.docker.internal:11434").rstrip("/")
+LLM_TIMEOUT = env.int("LLM_TIMEOUT", default=300)
+# Clave con la que se cifra la conversación registrada (assistant.LLMRequest). Vacía: solo métricas
+ASSISTANT_LOG_SECRET_KEY = env("ASSISTANT_LOG_SECRET_KEY", default="")
+LLM_MODEL = env("LLM_MODEL", default="qwen2.5:7b")
+LLM_VISION_MODEL = env("LLM_VISION_MODEL", default="qwen2.5vl:7b")
+LLM_MAX_TOKENS = env.int("LLM_MAX_TOKENS", default=2048)
+# Contexto del asistente con herramientas (tokens): las definiciones de las herramientas ocupan bastante
+LLM_NUM_CTX = env.int("LLM_NUM_CTX", default=16384)
+
+# --- Ficheros ---------------------------------------------------------------------------------------------------
+STATIC_URL = "/static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
+MEDIA_URL = "/media/"
+MEDIA_ROOT = Path(env("MEDIA_ROOT", default=str(BASE_DIR / "media")))
+S3_BUCKET = env("S3_BUCKET", default="")
+# jazzmin pide el estático 'vendor/bootswatch' (una carpeta, no está en el manifest): sin esto el admin da 500 en
+# producción. Lo que no esté en el manifest se sirve sin hash.
+WHITENOISE_MANIFEST_STRICT = False
+# Lecturas y entregas de laboratorios: solo se descargan por la API (peripatos/storage.py). Dentro de MEDIA_ROOT para
+# que entren en la copia de seguridad (common/backup.py), pero /media/private/ no se sirve nunca (config/urls.py).
+PRIVATE_ROOT = Path(env("PRIVATE_ROOT", default=str(MEDIA_ROOT / "private")))
+
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "private": {"BACKEND": "django.core.files.storage.FileSystemStorage", "OPTIONS": {"location": PRIVATE_ROOT}},
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"
+        if not DEBUG
+        else "django.contrib.staticfiles.storage.StaticFilesStorage"
+    },
+}
+if S3_BUCKET:  # MinIO de platform (o cualquier S3)
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": S3_BUCKET,
+            "endpoint_url": env("S3_ENDPOINT", default=None),
+            "access_key": env("S3_ACCESS_KEY", default=None),
+            "secret_key": env("S3_SECRET_KEY", default=None),
+            "region_name": env("S3_REGION", default="us-east-1"),
+            "addressing_style": "path",
+            "querystring_auth": True,
+            "file_overwrite": False,
+        },
+    }
+
+# --- Correo (EMAIL_URL: smtp+tls://usuario:clave@host:587; por defecto, a la consola) -----------------------------
+vars().update(environ.Env.email_url_config(env("EMAIL_URL", default="") or "consolemail://"))
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="") or f"{APP_TITLE} <no-reply@{APP_NAME}.local>"
+
+# --- i18n -------------------------------------------------------------------------------------------------------
+LANGUAGE_CODE = "es-es"
+TIME_ZONE = env("TIME_ZONE", default="Europe/Madrid")
+USE_I18N = True
+USE_TZ = True
+
+# --- Seguridad --------------------------------------------------------------------------------------------------
+SESSION_COOKIE_SECURE = IS_PROD
+CSRF_COOKIE_SECURE = IS_PROD
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = "DENY"
+
+# --- Logs: JSON a stdout ----------------------------------------------------------------------------------------
+LOG_LEVEL = env("LOG_LEVEL", default="INFO").upper()
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"json": {"()": "common.logging.JSONFormatter"}},
+    "filters": {"request_context": {"()": "common.logging.RequestContextFilter"}},
+    "handlers": {
+        "stdout": {
+            "class": "logging.StreamHandler",
+            "stream": "ext://sys.stdout",
+            "formatter": "json",
+            "filters": ["request_context"],
+        }
+    },
+    "root": {"handlers": ["stdout"], "level": LOG_LEVEL},
+    "loggers": {
+        "django.server": {"level": "WARNING"},
+        "django.db.backends": {"level": "WARNING"},
+    },
+}
+
+# --- Tema (admin y hub.yaml) ------------------------------------------------------------------------------------
+HUB_THEME_PALETTE = env("HUB_THEME_PALETTE", default="grafito")
+HUB_THEME_MODE = env("HUB_THEME_MODE", default="dark")
+# data-app del admin: elige el color de acento de la app en el estilo común (design-system/tokens.json).
+HUB_APP_ID = "peripatos"
+HUB_ICON = "fas fa-book-open"
+
+JAZZMIN_SETTINGS = {
+    "site_title": f"{APP_TITLE} · Admin",
+    "site_header": APP_TITLE,
+    "site_brand": APP_TITLE,
+    "welcome_sign": f"Backoffice · {APP_TITLE}",
+    "copyright": APP_TITLE,
+    "custom_css": "common/admin/admin.css",
+    # Favicon de la app (design-system/favicons.py, copiado por sync.py): pestaña, marca del sidebar y login.
+    "site_icon": "common/admin/favicon.svg",
+    "site_logo": "common/admin/favicon.svg",
+    "site_logo_classes": "",
+    "show_ui_builder": False,
+    "topmenu_links": [{"name": "Copia de seguridad", "url": "admin-backup", "icon": "fas fa-cloud-upload-alt"}],
+    "navigation_expanded": True,
+    "order_with_respect_to": ["peripatos", "common", "auth"],
+    "default_icon_parents": "fas fa-folder",
+    "default_icon_children": "fas fa-circle",
+    "icons": {
+        "auth": "fas fa-users-cog",
+        "auth.User": "fas fa-user-shield",
+        "auth.Group": "fas fa-users",
+        "peripatos": HUB_ICON,
+        "peripatos.Profile": "fas fa-id-badge",
+        "django_celery_beat": "fas fa-clock",
+        "django_celery_beat.PeriodicTask": "fas fa-redo",
+        "django_celery_beat.CrontabSchedule": "fas fa-calendar-alt",
+        "django_celery_beat.IntervalSchedule": "fas fa-hourglass-half",
+        "django_celery_beat.ClockedSchedule": "fas fa-stopwatch",
+        "django_celery_beat.SolarSchedule": "fas fa-sun",
+    },
+}
+JAZZMIN_UI_TWEAKS = {
+    # Sin tema bootswatch: los colores salen del estilo común (common/static/common/admin/admin.css + themes.css).
+    "theme": "default",
+    "default_theme_mode": HUB_THEME_MODE,
+    "navbar": "",
+    "no_navbar_border": True,
+    "navbar_fixed": True,
+    "sidebar_fixed": True,
+    "sidebar_nav_flat_style": True,
+    "sidebar_nav_child_indent": True,
+}

@@ -1,0 +1,15 @@
+# No editar a mano: lo usa `copier update -a .copier-answers.backend.yml`
+_commit: 64d31d0
+_src_path: gh:desanchezf/django-project-template
+app_description: Lecturas, laboratorios, quizzes y rutas de aprendizaje
+app_id: peripatos
+app_module: peripatos
+app_name: peripatos
+app_title: Peripatos
+backend_port: 8006
+frontend_port: 5179
+icon: fas fa-book-open
+theme: grafito
+theme_mode: dark
+use_celery: true
+with_apps_hub_import: false

@@ -1,0 +1,65 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+}
+
+#root {
+  min-height: 100svh;
+}
+
+/* Tailwind 4 pinta los bordes sin color con el del texto (las líneas de `divide-y` salían negras): por defecto, el
+   color de línea del tema. En la capa base, para que cualquier utilidad de color de borde siga mandando. */
+@layer base {
+  *, ::before, ::after { border-color: var(--line); }
+}
+
+/* Móvil: Safari en iPhone hace zoom al enfocar un campo con letra < 16px (aquí casi todos usan
+   text-sm). !important porque las utilidades de Tailwind en el propio campo ganan por especificidad. */
+@media (max-width: 759.98px) {
+  input, select, textarea {
+    font-size: var(--fs-base) !important;
+    max-width: 100%;
+  }
+}
+
+/* Pegar ficheros con Ctrl+V / ⌘+V (lib/pasteFiles.ts): aviso abajo y destello del campo que lo recibe. */
+.ah-paste-notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 1000;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-strong, var(--line));
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--fs-md);
+  transform: translate(-50%, 12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+}
+.ah-paste-notice[data-open="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.ah-paste-notice[data-ok="false"] {
+  border-color: var(--negative);
+}
+.ah-paste-flash {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-snug);
+  transition: outline-color 0.9s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ah-paste-notice { transition: none; }
+}

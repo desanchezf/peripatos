@@ -1,0 +1,84 @@
+/* Página «Asistente» (Assistant.tsx). Fichero del design system común: lo copia design-system/sync.py. */
+.ah-assistant { display: flex; flex-direction: column; gap: 1rem; max-width: 52rem; min-height: 100%; }
+.ah-assistant__log { display: flex; flex-direction: column; gap: 0.75rem; flex: 1; }
+.ah-assistant__suggestions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+.ah-assistant__msg {
+  max-width: 90%;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--fs-md);
+}
+.ah-assistant__msg--user {
+  align-self: flex-end;
+  border-color: transparent;
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+.ah-assistant__msg--assistant { align-self: flex-start; }
+.ah-assistant__msg--failed { border-color: var(--negative); color: var(--negative); }
+.ah-assistant__thinking { color: var(--ink-muted); }
+.ah-assistant__text { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.ah-assistant__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+.ah-assistant__steps li { display: flex; gap: 0.375rem; align-items: baseline; }
+.ah-assistant__steps svg { flex: none; transform: translateY(0.125rem); }
+.ah-assistant__step--ok { color: var(--positive); display: inline-flex; gap: 0.25rem; align-items: center; }
+.ah-assistant__step--error { color: var(--negative); }
+.ah-assistant__detail { color: var(--ink-muted); }
+
+.ah-assistant__reads { margin-top: 0.5rem; font-size: var(--fs-xs); color: var(--ink-muted); }
+.ah-assistant__reads summary { cursor: pointer; display: inline-flex; gap: 0.25rem; align-items: center; }
+.ah-assistant__reads ul { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+
+.ah-assistant__confirm,
+.ah-assistant__warn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-sm);
+}
+.ah-assistant__confirm { background: var(--warning-soft); color: var(--ink); }
+.ah-assistant__warn { gap: 0.375rem; background: var(--negative-soft); color: var(--negative); }
+
+.ah-assistant__form {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+  padding-block: 0.75rem;
+  background: var(--bg);
+}
+.ah-assistant__input {
+  flex: 1;
+  min-width: 0;
+  resize: vertical;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.ah-assistant__input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+/* Cabecera: modelo, nueva conversación y pestañas Chat / Uso */
+.ah-assistant__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.ah-assistant__model { inline-size: auto; max-inline-size: 16rem; }
+.ah-assistant__tabs { display: inline-flex; gap: 0.25rem; }

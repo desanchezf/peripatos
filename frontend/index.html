@@ -2,14 +2,13 @@
 <html lang="es" data-app="peripatos" data-palette="grafito" data-mode="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Peripatos</title>
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- Tema guardado antes de pintar, para evitar el parpadeo (el mismo localStorage que src/theming) -->
-    <script>try{var t=JSON.parse(localStorage.getItem('hub-theme:v2:peripatos')||'null'),h=document.documentElement;if(t){h.dataset.palette=t.palette;h.dataset.mode=t.mode}else if(!matchMedia('(prefers-color-scheme: dark)').matches){h.dataset.mode='light'}}catch(e){}</script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Peripatos</title>
+    <!-- Configuración de runtime (la genera nginx desde las variables de entorno) -->
+    <script src="/config.js"></script>
   </head>
   <body>
     <div id="root"></div>

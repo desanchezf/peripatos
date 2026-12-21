@@ -1,30 +1,26 @@
 #!/usr/bin/env node
 /**
- * Lint de theming (npm run lint:theme), versión para apps que no salen de frontend-template: los valores viven en
- * src/styles/tokens.css. Hace cumplir la separación entre estructura y estilo:
+ * Lint de theming (npm run lint:theme). Hace cumplir la separación entre estructura y estilo:
  *
- *   1. Ningún valor de estilo escrito a mano fuera de src/styles/tokens.css: colores (hex, rgb/hsl/oklch…, nombres),
+ *   1. Ningún valor de estilo escrito a mano fuera de src/theme/: colores (hex, rgb/hsl/oklch…, nombres),
  *      font-family, radios, fontSize/borderRadius en línea, clases de la paleta por defecto de Tailwind y valores
  *      arbitrarios de color/tipografía/radio/sombra (`bg-[#…]`, `text-[13px]`, `rounded-[6px]`…).
  *   2. Ningún token desconocido: todo var(--x) está definido en algún CSS o en un style en línea; y los tokens con
- *      valor (colores, fuentes) solo se definen en src/styles/tokens.css.
- *   3. Cada tema [data-theme] de tokens.css define todos los tokens semánticos (los que comparten los temas).
+ *      valor (colores, fuentes) solo se definen en src/theme/.
+ *   3. src/theme/tokens.css define todos los tokens de src/theming/contract.json en cada paleta y modo, los
+ *      globales y los de la identidad de la app; y las paletas de palettes.ts y de tokens.css coinciden.
  *
  * Lo que se permite: var(--x), calc()/color-mix() sobre tokens, currentColor/transparent/inherit/none, 0 y porcentajes en
  * radios, y medidas de maquetación (anchos, márgenes, w-[…]/h-[…]). Una línea con `theming-ignore` en un comentario
  * se salta (para ilustraciones, con un motivo).
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
 const SRC = join(ROOT, "src");
-/** Los valores viven en src/styles/tokens.css (esta app no sale de frontend-template). */
-const TOKENS = join(SRC, "styles", "tokens.css");
-/** Estilo común (design-system/sync.py): también define valores, generados desde design-system/tokens.json. */
-const GRAFITO = join(SRC, "styles", "grafito.css");
-/** Ficheros de la plantilla (design-system/sync.py): el tema y el marco. Se revisan en frontend-template. */
-const TEMPLATE_DIRS = ["theme", "theming", "apps"].map((d) => join(SRC, d) + "/");
+const THEME = join(SRC, "theme");
+const contract = JSON.parse(readFileSync(join(SRC, "theming", "contract.json"), "utf8"));
 
 const problems = [];
 const report = (file, line, rule, msg) => problems.push({ file: relative(ROOT, file), line, rule, msg });
@@ -69,7 +65,7 @@ function checkCss(file) {
       const value = stripVars(rawValue);
       if (prop.startsWith("--")) {
         if (HEX.test(value) || COLOR_FN.test(value) || /["']/.test(value))
-          report(file, i + 1, "token", `${prop}: los tokens con valor (colores, fuentes) se definen en src/styles/tokens.css`);
+          report(file, i + 1, "token", `${prop}: los tokens con valor (colores, fuentes) se definen en src/theme/`);
         continue;
       }
       if (HEX.test(value) || COLOR_FN.test(value)) report(file, i + 1, "color", `${prop}: valor de color escrito a mano`);
@@ -79,7 +75,7 @@ function checkCss(file) {
       if (prop === "font" && /(?:^|\s)\d+(?:\.\d+)?(?:px|rem)(?=\s*\/|\s)/.test(value))
         report(file, i + 1, "size", "tamaño escrito a mano en font: (usa var(--fs-*))");
       if (prop === "font" && GENERIC_FONT.test(value)) report(file, i + 1, "font", "familia escrita a mano en font:");
-      // Tamaños fijos (px, rem); los fluidos con clamp()/min()/max() se permiten.
+      // Tamaños fijos (px, rem); los fluidos con clamp()/min()/max() son de cada diseño y se permiten.
       if (prop === "font-size" && /^\s*-?\d+(?:\.\d+)?(?:px|rem)\s*(?:!important)?\s*$/.test(rawValue))
         report(file, i + 1, "size", "font-size escrito a mano (usa var(--fs-*))");
       if (/^border(?:-[a-z]+)*-radius$/.test(prop) && LENGTH.test(value) && !rawValue.includes("var("))
@@ -109,7 +105,7 @@ function checkTs(file) {
     if (HEX.test(value)) report(file, i + 1, "color", "color hex escrito a mano");
     if (COLOR_FN.test(value)) report(file, i + 1, "color", "rgb()/hsl()… escrito a mano");
     if (INLINE_NAMED.test(line)) report(file, i + 1, "color", "color con nombre en un style");
-    if (INLINE_SIZE.test(line)) report(file, i + 1, "size", `${line.match(INLINE_SIZE)[1]} escrito a mano (usa un token)`);
+    if (INLINE_SIZE.test(line)) report(file, i + 1, "size", `${line.match(INLINE_SIZE)[1]} escrito a mano (usa var(--fs-*) / var(--radius-*))`);
     if (INLINE_FONT.test(line)) report(file, i + 1, "font", "fontFamily escrito a mano");
     const pal = line.match(TW_PALETTE);
     if (pal) report(file, i + 1, "tailwind", `${pal[0]}: paleta por defecto de Tailwind (usa los tokens: bg-surface, text-ink…)`);
@@ -128,7 +124,7 @@ for (const file of files) {
   if (!isCss && !isTs) continue;
   const text = isCss ? stripBlockComments(readFileSync(file, "utf8")) : readFileSync(file, "utf8");
   for (const m of text.matchAll(isCss ? /(?<![\w-])--([\w-]+)\s*:/g : /["'`]--([\w-]+)["'`]\s*:/g)) defined.add(m[1]);
-  const inTheme = file === TOKENS || file === GRAFITO || TEMPLATE_DIRS.some((d) => file.startsWith(d));
+  const inTheme = file.startsWith(THEME + sep);
   if (!inTheme) {
     text.split("\n").forEach((line, i) => {
       for (const m of line.matchAll(/var\(\s*--([\w-]+)(\$\{)?/g)) used.push({ file, line: i + 1, name: m[1], dynamic: !!m[2] });
@@ -144,31 +140,46 @@ for (const u of used) {
   if (!known) report(u.file, u.line, "token", `--${u.name} no está definido en ningún sitio`);
 }
 
-// ---- 3. Temas completos en src/styles/tokens.css ----
-// Un token semántico es el que aparece en dos o más temas; cada [data-theme] debe definirlos todos (los swatches
-// crudos de las paletas, que solo están en el primer bloque, no cuentan).
-const tokensCss = stripBlockComments(readFileSync(TOKENS, "utf8"));
-const themes = new Map();
+// ---- 3. Contrato de src/theme/tokens.css ----
+const tokensFile = join(THEME, "tokens.css");
+const tokensCss = stripBlockComments(readFileSync(tokensFile, "utf8"));
+const bySelector = new Map();
 for (const [, selectors, body] of tokensCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
   const names = [...body.matchAll(/--([\w-]+)\s*:/g)].map((m) => m[1]);
-  for (const m of selectors.matchAll(/\[data-theme="([\w-]+)"\]/g)) {
-    if (!themes.has(m[1])) themes.set(m[1], new Set());
-    names.forEach((n) => themes.get(m[1]).add(n));
+  for (const s of selectors.split(",").map((x) => x.trim().replace(/\s+/g, " "))) {
+    if (!bySelector.has(s)) bySelector.set(s, new Set());
+    names.forEach((n) => bySelector.get(s).add(n));
   }
 }
-const count = new Map();
-for (const names of themes.values()) for (const n of names) count.set(n, (count.get(n) ?? 0) + 1);
-const semantic = [...count].filter(([, c]) => c > 1).map(([n]) => n);
 const lineOf = (needle) => tokensCss.slice(0, Math.max(0, tokensCss.indexOf(needle))).split("\n").length;
-for (const [theme, names] of themes) {
-  const missing = semantic.filter((t) => !names.has(t));
-  if (missing.length) report(TOKENS, lineOf(`[data-theme="${theme}"]`), "palette", `${theme}: faltan ${missing.map((t) => `--${t}`).join(", ")}`);
+const cssPalettes = new Map();
+for (const [selector, names] of bySelector) {
+  const m = selector.match(/^\[data-palette="([\w-]+)"\]\[data-mode="(light|dark)"\]$/);
+  if (!m) continue;
+  cssPalettes.set(`${m[1]}/${m[2]}`, true);
+  const missing = contract.paletteTokens.filter((t) => !names.has(t));
+  if (missing.length) report(tokensFile, lineOf(selector), "palette", `${m[1]} (${m[2]}): faltan ${missing.map((t) => `--${t}`).join(", ")}`);
 }
+const rootTokens = bySelector.get(":root") ?? new Set();
+const missingGlobal = contract.globalTokens.filter((t) => !rootTokens.has(t));
+if (missingGlobal.length) report(tokensFile, lineOf(":root"), "palette", `:root: faltan ${missingGlobal.map((t) => `--${t}`).join(", ")}`);
+
+const appId = readFileSync(join(SRC, "app.config.ts"), "utf8").match(/APP_ID\s*=\s*"([^"]+)"/)?.[1];
+const appTokens = new Set([...rootTokens, ...(bySelector.get(`[data-app="${appId}"]`) ?? [])]);
+const missingApp = contract.appTokens.filter((t) => !appTokens.has(t));
+if (missingApp.length) report(tokensFile, 1, "palette", `identidad de "${appId}": faltan ${missingApp.map((t) => `--${t}`).join(", ")}`);
+
+const catalog = [...readFileSync(join(THEME, "palettes.ts"), "utf8").matchAll(/^\s*id:\s*"([\w-]+)"/gm)].map((m) => m[1]);
+for (const id of catalog)
+  for (const mode of ["light", "dark"])
+    if (!cssPalettes.has(`${id}/${mode}`)) report(tokensFile, 1, "palette", `la paleta "${id}" de palettes.ts no tiene bloque ${mode} en tokens.css`);
+for (const key of cssPalettes.keys())
+  if (!catalog.includes(key.split("/")[0])) report(tokensFile, 1, "palette", `la paleta "${key.split("/")[0]}" de tokens.css no está en palettes.ts`);
 
 // ---- Informe ----
 if (problems.length) {
   for (const p of problems) console.error(`${p.file}:${p.line}  [${p.rule}]  ${p.msg}`);
-  console.error(`\n${problems.length} problema(s) de theming. Los valores van en src/styles/tokens.css; fuera, solo var(--token).`);
+  console.error(`\n${problems.length} problema(s) de theming. Los valores van en src/theme/; fuera, solo var(--token).`);
   process.exit(1);
 }
 console.log("theming: OK");

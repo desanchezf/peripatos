@@ -1,0 +1,36 @@
+# Peripatos — backend
+
+Django + DRF generado desde [django-project-template](https://github.com/desanchezf/django-project-template).
+Para traer cambios de la plantilla, desde la raíz del repo: `copier update -a .copier-answers.backend.yml`.
+
+## Estructura
+
+| Ruta | Qué hay |
+|---|---|
+| `config/` | settings (todo por variables de entorno), URLs, WSGI, Celery |
+| `common/` | lo transversal: OIDC (`auth.py`), `/health` (`health.py`), logs JSON (`logging.py`), puerto de LLM (`llm/`) |
+| `peripatos/` | el dominio de la app (modelos, API, admin) y su `Profile` local |
+| `tests/` | tests del contrato (salud, métricas, auth, LLM, logs) |
+
+## Desarrollo
+
+```sh
+uv sync
+DATABASE_URL=postgres://... uv run python manage.py migrate
+uv run pytest
+uvx ruff check . && uvx ruff format --check .
+```
+
+## Usuarios y LLM
+
+- El usuario es el `sub` del token (`request.user.sub`, un `common.auth.HubUser`): el de OIDC o, con
+  `AUTH_MODE=local`, el del login con usuario y contraseña (`common/local_auth.py`, usuarios con
+  `manage.py ensure_user`). Los modelos del usuario
+  heredan de `common.models.OwnedModel` (`owner_sub`) y las vistas de `common.api.OwnerScopedViewSet`.
+- Las llamadas a modelos van por `common.llm` (`ask_json`, `get_llm().chat(...)`), que usa `OllamaAdapter`:
+  `POST {OLLAMA_URL}/api/chat` al Ollama nativo del host. La app `assistant` (admin → Asistente) gestiona los
+  modelos (predeterminado de chat y de visión; acción «Añadir los modelos instalados en Ollama»), los prompts
+  (sistema, reglas y sugerencias; se crean con el texto del código y se pueden editar o restaurar) y el registro de
+  cada llamada: métricas en claro (usuario, origen, modelo, tokens, latencia) y conversación cifrada con
+  `ASSISTANT_LOG_SECRET_KEY`. El usuario ve su uso en la pestaña «Uso» del Asistente (`GET /api/assistant/usage/`).
+  En tests: `common.llm.set_llm(FakeAdapter([...]))` o la fixture `fake_llm`.

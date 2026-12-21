@@ -1,0 +1,17 @@
+{
+  "$comment": "Contrato de theming: los tokens que el mecanismo (src/theming/) y los componentes base (src/components/ui/) consumen. Cada app los define en src/theme/tokens.css. Lo comprueba scripts/check-theming.mjs (npm run lint).",
+  "paletteTokens": [
+    "bg", "surface", "surface-2", "line", "line-strong", "ink", "ink-muted",
+    "primary", "on-primary", "primary-soft", "on-primary-soft", "link", "accent", "on-accent",
+    "positive", "negative", "warning", "positive-soft", "negative-soft", "warning-soft", "focus",
+    "chart-1", "chart-2", "chart-3", "chart-4"
+  ],
+  "globalTokens": [
+    "radius-hairline", "radius-xs", "radius-tag", "radius-sm", "radius-snug", "radius-md", "radius-lg", "radius-pill",
+    "fs-2xs", "fs-xs", "fs-sm", "fs-md", "fs-lg", "fs-xl", "fs-2xl", "fs-3xl", "fs-4xl", "fs-5xl", "fs-display",
+    "shadow-1", "shadow-2", "shadow-popover",
+    "overlay", "overlay-dim", "on-overlay", "overlay-frame", "swatch-ring",
+    "plate-ink", "plate-ink-on-accent", "shadow-plate"
+  ],
+  "appTokens": ["font-display", "font-body", "font-mono", "radius-card", "radius-control"]
+}

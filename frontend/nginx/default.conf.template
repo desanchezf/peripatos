@@ -1,0 +1,21 @@
+# SPA + proxy al backend: el navegador solo habla con este origen (sin CORS).
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    client_max_body_size 32m;
+
+    location ~ ^/(api|admin|static|media|oidc)/ {
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
+        proxy_read_timeout 300s;
+    }
+
+    location = /healthz { access_log off; return 200 "ok\n"; }
+    location = /config.js { add_header Cache-Control "no-store"; }
+    location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
+    location / { try_files $uri /index.html; }
+}

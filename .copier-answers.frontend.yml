@@ -1,0 +1,8 @@
+# No editar a mano: lo usa `copier update -a .copier-answers.frontend.yml`
+_commit: 63e5b95
+_src_path: gh:desanchezf/frontend-template
+app_id: peripatos
+app_name: peripatos
+app_title: Peripatos
+theme: grafito
+theme_mode: dark

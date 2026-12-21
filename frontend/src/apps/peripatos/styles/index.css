@@ -1,0 +1,8 @@
+/* Vistas propias de Peripatos (antes su propio frontal): medidas, puente nt-* sobre el tema de la plantilla y estilos
+   de las pantallas. Los colores, fuentes y radios vienen del tema de la plantilla (src/theme/tokens.css). */
+@import "../../../theme/peripatos.css";
+@import "./grafito.css";
+@import "./base.css";
+@import "./components.css";
+@import "./app.css";
+@import "./peripatos.css";

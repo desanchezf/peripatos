@@ -1,0 +1,337 @@
+/*
+ * Componentes base del estilo común (design-system/frontend/components/ui/components.css, lo copia sync.py).
+ * Clases base de design-system/reference/components.css.
+ * Fuentes/forma por app (--font-display, --radius-card...) y el reset de
+ * body ya los pone src/theme/tokens.css + src/index.css; aquí solo
+ * las clases de componente, que consumen esas variables.
+ */
+
+.ah-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Button */
+.ah-btn {
+  font: 600 var(--fs-md)/20px var(--font-body);
+  padding: 10px 20px;
+  min-height: 42px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.ah-btn:not(:disabled):hover { filter: brightness(0.94); }
+[data-mode="dark"] .ah-btn:not(:disabled):hover { filter: brightness(1.08); }
+.ah-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.ah-btn--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ah-btn--accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ah-btn--soft {
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+}
+.ah-btn--ghost {
+  background: var(--bg);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ah-btn--ghost:not(:disabled):hover { background: var(--surface-2); filter: none; }
+/* Input de archivo nativo: solo ::file-selector-button admite estilo; por
+   defecto el navegador lo pinta con sus colores claros, casi invisible
+   sobre un fondo oscuro. */
+.ah-file-input {
+  color: var(--ink);
+  font: 500 var(--fs-md)/20px var(--font-body);
+}
+.ah-file-input::file-selector-button {
+  font: 600 var(--fs-md)/20px var(--font-body);
+  padding: 8px 16px;
+  margin-right: 12px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  /* --primary-soft/--on-primary-soft quedan casi del mismo tono que el fondo en
+     la paleta lava (oscuro): aquí hace falta que se note que es un botón, así
+     que los sólidos (los mismos que un botón primario normal). */
+  background: var(--primary);
+  color: var(--on-primary);
+  cursor: pointer;
+}
+.ah-file-input::file-selector-button:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Selector de varias imágenes (ImagePicker): miniaturas con cruz para descartar y un botón para añadir. */
+.ah-image-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ah-image-picker__item {
+  position: relative;
+  margin: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.ah-image-picker__item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.ah-image-picker__remove {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--overlay);
+  color: var(--on-overlay);
+  cursor: pointer;
+}
+.ah-image-picker__remove:hover:not(:disabled) { background: var(--negative); color: var(--bg); }
+.ah-image-picker__remove:focus-visible,
+.ah-image-picker__add:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ah-image-picker__add {
+  height: 64px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--line-strong);
+  background: transparent;
+  color: var(--ink);
+  font: 600 var(--fs-md)/20px var(--font-body);
+  cursor: pointer;
+}
+.ah-image-picker__add:hover:not(:disabled) { background: var(--surface-2); }
+.ah-image-picker__add:disabled,
+.ah-image-picker__remove:disabled { opacity: 0.45; cursor: not-allowed; }
+.ah-image-picker__count {
+  color: var(--ink-muted);
+  font: 500 var(--fs-xs)/16px var(--font-body);
+}
+.ah-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Card + stat */
+.ah-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-1);
+}
+.ah-stat__label {
+  font: 500 var(--fs-md)/20px var(--font-body);
+  color: var(--ink-muted);
+}
+.ah-stat__value {
+  font: 600 var(--fs-8xl)/1.05 var(--font-display);
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  margin: 8px 0 6px;
+  font-variant-numeric: tabular-nums;
+}
+.ah-stat__delta {
+  font: 500 var(--fs-sm)/18px var(--font-mono);
+}
+.ah-stat__delta.is-pos {
+  color: var(--positive);
+}
+.ah-stat__delta.is-neg {
+  color: var(--negative);
+}
+
+/* Badge */
+.ah-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: 600 var(--fs-xs)/16px var(--font-body);
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+}
+.ah-badge--pos {
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+.ah-badge--neg {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+.ah-badge--warn {
+  background: var(--surface-2);
+  color: var(--warning);
+}
+.ah-badge--primary {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.ah-badge--accent {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+/* Sin estado (en cola, caducado…): sin color de estado, solo el texto. */
+.ah-badge--neutral {
+  background: var(--surface-2);
+  color: var(--ink-muted);
+}
+
+/* DateInput / TimeInput / DateTimeInput: DD/MM/AAAA, HH:MM, calendario lunes-domingo */
+.ah-datefield {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.ah-datetimefield {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+.ah-datefield__input {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.ah-datefield__input--date {
+  width: 10.5rem;
+  padding-right: 2.25rem;
+}
+.ah-datefield__input--time {
+  width: 5.5rem;
+}
+.ah-datefield__input[aria-invalid="true"] {
+  border-color: var(--negative);
+}
+.ah-datefield__toggle {
+  position: absolute;
+  right: 6px;
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.ah-datefield__toggle:hover {
+  color: var(--ink);
+}
+.ah-datefield__toggle:focus-visible,
+.ah-calendar__nav:focus-visible,
+.ah-calendar__day:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.ah-calendar {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: 16.5rem;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-popover);
+}
+.ah-calendar__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.ah-calendar__title {
+  font: 600 var(--fs-md)/20px var(--font-body);
+  text-transform: capitalize;
+}
+.ah-calendar__nav {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ah-calendar__nav:hover {
+  background: var(--surface-2);
+}
+.ah-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+.ah-calendar__weekday {
+  font: 600 var(--fs-2xs)/24px var(--font-body);
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+.ah-calendar__day {
+  font: 500 var(--fs-sm)/32px var(--font-body);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.ah-calendar__day:hover {
+  background: var(--surface-2);
+}
+.ah-calendar__day--today {
+  border-color: var(--line-strong);
+}
+.ah-calendar__day--selected,
+.ah-calendar__day--selected:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+/* Logo: favicon de la app y, en la versión completa, su nombre */
+.ah-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.ah-logo img {
+  border-radius: 25%;
+}
+.ah-logo__name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Grafito: los controles de una línea son píldoras (--radius-control); un campo de varias líneas no, porque la
+   curva se come el texto de las esquinas. Vale también para textareas con `rounded-control` de Tailwind. */
+textarea.rounded-control,
+textarea.ah-input { border-radius: var(--radius-md); }

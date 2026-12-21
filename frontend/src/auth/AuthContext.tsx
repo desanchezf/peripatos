@@ -1,55 +1,148 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { createContext, useContext, type ReactNode } from 'react'
-import { api, ApiError } from '../api/client'
-import type { User } from '../api/types'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-interface AuthState {
-  user: User | null
-  /** Lo que lee el marco de la plantilla (apps/AppShell.tsx) */
-  isAuthenticated: boolean
-  loading: boolean
-  login: (username: string, password: string) => Promise<void>
-  logout: () => Promise<void>
+import { UNAUTHORIZED_EVENT, apiGet, apiPost } from "../api/client";
+import { config } from "../config";
+import { loadSession, saveSession, sessionFromToken, type LocalSession } from "./local";
+import { getUserManager, setAccessToken, type User } from "./oidc";
+
+interface AuthContextValue {
+  /** Sesión iniciada (en modo "dev", siempre). */
+  isAuthenticated: boolean;
+  /** Mientras se recupera la sesión guardada al cargar la página. */
+  loading: boolean;
+  /** El IdP rechazó o caducó la sesión (no se cerró con «Salir»). */
+  sessionExpired: boolean;
+  user: { sub: string; name?: string; email?: string } | null;
+  login: (returnTo?: string) => Promise<void>;
+  /** Login local (authMode "local"): usuario y contraseña; lanza ApiError si no son válidos. */
+  loginWithPassword: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthState | null>(null)
+const AuthContext = createContext<AuthContextValue | null>(null);
 
-async function fetchMe(): Promise<User | null> {
-  await api('/api/auth/csrf/') // deja la cookie csrftoken
-  try {
-    return await api<User>('/api/auth/me/')
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) return null
-    throw error
-  }
+function toUser(user: User | null) {
+  return user ? { sub: user.profile.sub, name: user.profile.name, email: user.profile.email } : null;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient()
-  const { data: user = null, isPending } = useQuery({ queryKey: ['me'], queryFn: fetchMe, staleTime: Infinity })
+  const manager = getUserManager();
+  const devMode = config.authMode === "dev";
+  const localMode = config.authMode === "local";
+  const [oidcUser, setOidcUser] = useState<User | null>(null);
+  // Modo local: la sesión guardada (token del backend) si no ha caducado.
+  const [localSession, setLocalSession] = useState<LocalSession | null>(() => {
+    const session = localMode ? loadSession() : null;
+    if (session) setAccessToken(session.token);
+    return session;
+  });
+  const [loading, setLoading] = useState(config.authMode === "oidc");
+  const [sessionExpired, setSessionExpired] = useState(false);
+  // Modo dev: no hay token; el usuario es el que fija el backend (AUTH_DEV_SUB), así que se le pregunta
+  const [devUser, setDevUser] = useState<{ sub: string; name?: string; email?: string }>({ sub: "dev", name: "Dev" });
 
-  const login = async (username: string, password: string) => {
-    const me = await api<User>('/api/auth/login/', { method: 'POST', json: { username, password } })
-    // Django rota el token CSRF al iniciar sesión: se pide de nuevo
-    await api('/api/auth/csrf/')
-    queryClient.setQueryData(['me'], me)
-  }
+  useEffect(() => {
+    if (!devMode) return;
+    apiGet<{ sub: string; claims: { preferred_username?: string; name?: string; email?: string } }>("/api/me/")
+      .then((me) => setDevUser({ sub: me.sub, name: me.claims.preferred_username || me.claims.name || me.sub, email: me.claims.email }))
+      .catch(() => {});
+  }, [devMode]);
 
-  const logout = async () => {
-    await api('/api/auth/logout/', { method: 'POST' })
-    // Primero «sin usuario» en la consulta que escucha la app: el armazón lleva a /login al momento.
-    // clear() la quitaría de la caché y la app seguiría mostrando al usuario hasta recargar
-    queryClient.setQueryData(['me'], null)
-    // Después se descarta lo demás (lecturas, notas…) para que no lo vea quien entre luego
-    queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
-  }
+  const apply = useCallback((user: User | null) => {
+    const valid = user && !user.expired ? user : null;
+    setOidcUser(valid);
+    setAccessToken(valid?.access_token ?? null);
+  }, []);
 
-  return <AuthContext value={{ user, isAuthenticated: !!user, loading: isPending, login, logout }}>{children}</AuthContext>
+  useEffect(() => {
+    if (!manager) return;
+    manager.getUser().then(apply).finally(() => setLoading(false));
+    const onLoaded = (user: User) => apply(user);
+    const onExpired = () => {
+      apply(null);
+      setSessionExpired(true);
+    };
+    manager.events.addUserLoaded(onLoaded);
+    manager.events.addAccessTokenExpired(onExpired);
+    manager.events.addSilentRenewError(onExpired);
+    return () => {
+      manager.events.removeUserLoaded(onLoaded);
+      manager.events.removeAccessTokenExpired(onExpired);
+      manager.events.removeSilentRenewError(onExpired);
+    };
+  }, [manager, apply]);
+
+  const applyLocal = useCallback((session: LocalSession | null) => {
+    saveSession(session);
+    setAccessToken(session?.token ?? null);
+    setLocalSession(session);
+  }, []);
+
+  // Modo local: al caducar el token se cierra la sesión (y RequireAuth vuelve a pedir usuario y contraseña).
+  useEffect(() => {
+    if (!localSession) return;
+    const ms = localSession.expiresAt * 1000 - Date.now();
+    const timer = window.setTimeout(() => {
+      applyLocal(null);
+      setSessionExpired(true);
+    }, Math.max(ms, 0));
+    return () => window.clearTimeout(timer);
+  }, [localSession, applyLocal]);
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      apply(null);
+      if (localMode) applyLocal(null);
+      setSessionExpired(true);
+    };
+    window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+    return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
+  }, [apply, applyLocal, localMode]);
+
+  const loginWithPassword = useCallback(
+    async (username: string, password: string) => {
+      const res = await apiPost<{ access_token: string; expires_at: number }>("/api/auth/login/", { username, password });
+      setSessionExpired(false);
+      applyLocal(sessionFromToken(res.access_token, res.expires_at));
+    },
+    [applyLocal],
+  );
+
+  const login = useCallback(
+    async (returnTo?: string) => {
+      setSessionExpired(false);
+      await manager?.signinRedirect({ state: { returnTo: returnTo ?? window.location.pathname } });
+    },
+    [manager],
+  );
+
+  const logout = useCallback(async () => {
+    apply(null);
+    if (localMode) {
+      applyLocal(null);
+      return;
+    }
+    await manager?.signoutRedirect();
+  }, [manager, apply, applyLocal, localMode]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      isAuthenticated: devMode || (localMode ? localSession !== null : oidcUser !== null),
+      loading,
+      sessionExpired,
+      user: devMode ? devUser : localMode ? (localSession?.user ?? null) : toUser(oidcUser),
+      login,
+      loginWithPassword,
+      logout,
+    }),
+    [devMode, devUser, localMode, localSession, oidcUser, loading, sessionExpired, login, loginWithPassword, logout],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// oxlint-disable-next-line react/only-export-components
-export function useAuth(): AuthState {
-  const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth debe usarse dentro de AuthProvider')
-  return context
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth debe usarse dentro de <AuthProvider>");
+  return ctx;
 }

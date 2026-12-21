@@ -1,0 +1,41 @@
+from django.conf import settings
+from django.contrib import admin
+from django.urls import include, path, re_path
+
+from assistant.views import ModelsView, UsageView
+from common import views as common_views
+from common.assistant import AssistantView, ConfirmView
+from common.local_auth import LoginView
+from common.mcp import MCPView
+from peripatos.storage import page_not_found_view, private_file
+
+urlpatterns = [
+    path("health", common_views.health, name="health"),
+    path("health/live", common_views.live, name="health-live"),
+    path("", include("django_prometheus.urls")),  # GET /metrics
+    path("admin/backup/", admin.site.admin_view(common_views.backup_view), name="admin-backup"),
+    path("admin/", admin.site.urls),
+    path("oidc/", include("mozilla_django_oidc.urls")),
+    path("api/me/", common_views.MeView.as_view(), name="me"),
+    path("api/auth/login/", LoginView.as_view(), name="auth-login"),
+    path("mcp", MCPView.as_view(), name="mcp"),
+    path("api/assistant/", AssistantView.as_view(), name="assistant"),
+    path("api/assistant/confirm/", ConfirmView.as_view(), name="assistant-confirm"),
+    path("api/assistant/models/", ModelsView.as_view(), name="assistant-models"),
+    path("api/assistant/usage/", UsageView.as_view(), name="assistant-usage"),
+    path("private/<path:path>", admin.site.admin_view(private_file), name="private-file"),
+    path("api/dashboard/", include("dashboard.urls")),
+    path("api/theory/", include("theory.urls")),
+    path("api/quizzes/", include("quizzes.urls")),
+    path("api/labs/", include("labs.urls")),
+    path("api/roadmap/", include("roadmap.urls")),
+    path("api/", include("peripatos.urls")),
+]
+
+# Lo privado (PRIVATE_ROOT) vive bajo MEDIA_ROOT: nunca como estático, aunque DEBUG sirva /media/
+urlpatterns.insert(0, re_path(r"^media/private/", page_not_found_view))
+
+if settings.DEBUG and not settings.S3_BUCKET:
+    from django.conf.urls.static import static
+
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

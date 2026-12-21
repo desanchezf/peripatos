@@ -1,9 +1,10 @@
-/** Identidad de la app, como en las apps de la plantilla (frontend-template: app.config.ts). */
+/** Identidad de la app (respuestas de copier). Lo que cambia por entorno está en config.ts (runtime). */
 import type { Mode } from "./theming/ThemeProvider";
 
 export const APP_ID = "peripatos";
 export const APP_TITLE = "Peripatos";
-export const APP_BASE = "";
+/** Ruta base de la app en el router: las pantallas viven bajo /peripatos. */
+export const APP_BASE = "/peripatos";
 
 export const APP_THEME: { palette: string; mode: Mode; alternatives: string[]; fixedMode: boolean } = {
   palette: "grafito",

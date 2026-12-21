@@ -1,295 +1,115 @@
-# Profiles: local | production
+# Peripatos
 #
-# Local (sin nginx):
-#   docker compose --profile local up -d --build
+#   Standalone (su propio Postgres y Redis, sin platform):
+#     COMPOSE_PROFILES=standalone HUB_NETWORK_EXTERNAL=false docker compose up -d --build
+#   Dentro del hub (Postgres, Redis, MinIO y Authentik de platform, en la red externa `hub`):
+#     docker compose up -d --build
 #
-# Modelos locales del Asistente: el Ollama nativo del host (ollama serve), en OLLAMA_BASE_URL.
-# Prometheus y Grafana (opcionales) van aparte: monitoring/docker-compose.yml.
-#
-# Producción (con nginx):
-#   COMPOSE_PROFILES=production
-#   DJANGO_ENV=production DEBUG=0 ENTRYPOINT_SCRIPT=entrypoint.prod.sh
-#   docker compose --profile production up -d --build
-
+# Los servicios `db` y `cache` solo existen con el perfil standalone; en el hub se usan `postgres` y `redis`
+# de platform (DATABASE_URL y REDIS_URL en .env).
 name: peripatos
 
-x-no-privileges: &no-privileges
-  security_opt:
-    - no-new-privileges:true
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  restart: unless-stopped
+
+x-backend: &backend
+  <<: *hardening
+  build: ./backend
+  image: ${BACKEND_IMAGE:-peripatos-backend:dev}
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    APP_NAME: peripatos
+    DATABASE_URL: ${DATABASE_URL:-postgres://peripatos:peripatos@db:5432/peripatos}
+    REDIS_URL: ${REDIS_URL:-redis://cache:6379/0}
+    # Copia de seguridad diaria en la carpeta data-backup (common/backup.py): se conservan las 2 últimas.
+    # DATA_BACKUP_CRON vacía en .env la desactiva.
+    DATA_BACKUP_DIR: /data-backup
+    DATA_BACKUP_CRON: ${DATA_BACKUP_CRON-0 4 * * *}
+  networks: [default, hub]
+  # Ollama corre en el host (macOS): host.docker.internal no existe en colima sin esto
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  # media: ficheros de la app (MEDIA_ROOT), en un volumen Docker. data-backup: la carpeta del repo data-backup, al
+  # lado de este (DATA_BACKUP_HOST_DIR para otra).
+  volumes:
+    - media:/app/media
+    - ${DATA_BACKUP_HOST_DIR:-../data-backup}:/data-backup
+  depends_on:
+    db: {condition: service_healthy, required: false}
+    cache: {condition: service_healthy, required: false}
 
 services:
-  redis:
-    image: redis:7.4-alpine
-    container_name: peripatos-redis
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    # Sin root ni capacidades: como root sin DAC_OVERRIDE, la imagen no arrancaba al reiniciar
-    user: redis
-    command:
-      - redis-server
-      - /usr/local/etc/redis/redis.conf
-      - --requirepass
-      - ${REDIS_PASSWORD:-changeme}
-    volumes:
-      - redis_data:/data
-      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
-    expose:
-      - "6379"
-    networks:
-      - backend
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-changeme}", "--no-auth-warning", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-    restart: unless-stopped
-    mem_limit: 256m
-    mem_reservation: 64m
-
-  postgres:
-    image: postgres:16.6-alpine
-    container_name: peripatos-postgres
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    cap_add:
-      - CHOWN
-      - DAC_OVERRIDE
-      - FOWNER
-      - SETGID
-      - SETUID
-    # Solo variables necesarias (no filtrar SECRET_KEY al contenedor DB)
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-      POSTGRES_DB: ${POSTGRES_DB:-peripatos}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    expose:
-      - "5432"
-    networks:
-      - backend
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-    restart: unless-stopped
-    mem_limit: 512m
-    mem_reservation: 128m
-
   backend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: peripatos-backend
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    command: sh ${ENTRYPOINT_SCRIPT:-entrypoint.sh}
-    # Solo accesible desde el host local (no en 0.0.0.0)
-    ports:
-      - "127.0.0.1:8006:8000"
-    # Ollama nativo del host (OLLAMA_BASE_URL=http://host.docker.internal:11434): en colima no existe sin esto
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    env_file:
-      - .env
-    environment:
-      DJANGO_ENV: ${DJANGO_ENV:-local}
-      POSTGRES_HOST: postgres
-      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
-    volumes:
-      - .:/code
-      - media_data:/code/media
-      - static_data:/code/staticfiles
-      # PDF, EPUB y entregas: fuera de /media, solo accesibles a través de la API
-      - private_data:/code/private
-    tmpfs:
-      # Django guarda aquí las subidas mientras llegan
-      - /tmp:mode=1777,size=256m
-      - /dev/shm:size=256m
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    networks:
-      - frontend
-      - backend
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/admin/login/"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 60s
-    restart: unless-stopped
-    mem_limit: 2g
-    mem_reservation: 512m
+    <<: *backend
+    ports: ["127.0.0.1:${BACKEND_PORT:-8006}:8000"]
+    tmpfs: [/tmp]
 
-  # Solo local: Vite con recarga en caliente. Mismo origen que la API a través de su proxy
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency=${CELERY_CONCURRENCY:-2}"]
+    healthcheck: {disable: true}
+    # Esperan a que el backend haya aplicado las migraciones (su healthcheck responde tras `migrate`).
+    depends_on:
+      backend: {condition: service_healthy}
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "-l", "info", "--schedule=/tmp/celerybeat-schedule"]
+    tmpfs: [/tmp]
+    healthcheck: {disable: true}
+    # Esperan a que el backend haya aplicado las migraciones (su healthcheck responde tras `migrate`).
+    depends_on:
+      backend: {condition: service_healthy}
+
   frontend:
-    image: node:24-alpine
-    container_name: peripatos-frontend
-    profiles: ["local"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    # Mismo UID que el usuario del host: node_modules y package-lock.json quedan a su nombre
-    user: "1000:1000"
-    working_dir: /app
-    command: sh -c "npm install --no-fund --no-audit && npm run dev -- --host 0.0.0.0"
+    <<: *hardening
+    build: ./frontend
+    image: ${FRONTEND_IMAGE:-peripatos-frontend:dev}
+    env_file:
+      - path: .env
+        required: false
     environment:
-      HOME: /tmp
       BACKEND_URL: http://backend:8000
-    volumes:
-      - ./frontend:/app
-    # 5173 lo usa zero-toil en este equipo
-    ports:
-      - "127.0.0.1:5179:5173"
-    depends_on:
-      - backend
-    networks:
-      - frontend
-    restart: unless-stopped
-    # La compilación (npm run build) necesita más de 1 GB
-    mem_limit: 2g
+    ports: ["127.0.0.1:${FRONTEND_PORT:-5179}:8080"]
+    depends_on: [backend]
 
-  celery:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: peripatos-celery-worker
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    command: celery -A peripatos worker -l info --concurrency=${CELERY_CONCURRENCY:-2}
-    env_file:
-      - .env
+  db:
+    <<: *hardening
+    profiles: [standalone]
+    image: postgres:16-alpine
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     environment:
-      DJANGO_ENV: ${DJANGO_ENV:-local}
-      POSTGRES_HOST: postgres
-      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-    volumes:
-      - .:/code
-      - media_data:/code/media
-      - static_data:/code/staticfiles
-    tmpfs:
-      - /tmp:mode=1777,size=64m
-      - /dev/shm:size=128m
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - backend
-    # La imagen trae un HEALTHCHECK HTTP al puerto 8000 que solo vale para el backend.
+      POSTGRES_USER: peripatos
+      POSTGRES_PASSWORD: peripatos
+      POSTGRES_DB: peripatos
+    volumes: [db_data:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "celery -A peripatos inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
-      interval: 30s
-      timeout: 15s
-      start_period: 30s
-      retries: 3
-    restart: unless-stopped
-    mem_limit: 1g
-    mem_reservation: 256m
-
-  celery-beat:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: peripatos-celery-beat
-    profiles: ["local", "production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    command: celery -A peripatos beat -l info --schedule=/tmp/celerybeat-schedule
-    env_file:
-      - .env
-    environment:
-      DJANGO_ENV: ${DJANGO_ENV:-local}
-      POSTGRES_HOST: postgres
-      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://:${REDIS_PASSWORD:-changeme}@redis:6379/0}
-    volumes:
-      - .:/code
-      - media_data:/code/media
-      - static_data:/code/staticfiles
-    tmpfs:
-      - /tmp:mode=1777,size=32m
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - backend
-    # beat no expone nada que comprobar; sin esto hereda el HEALTHCHECK HTTP del backend.
-    healthcheck:
-      disable: true
-    restart: unless-stopped
-    mem_limit: 256m
-    mem_reservation: 64m
-
-  # Solo production: único servicio publicado hacia fuera (0.0.0.0)
-  nginx:
-    image: nginx:1.27-alpine
-    container_name: peripatos-nginx
-    profiles: ["production"]
-    <<: *no-privileges
-    cap_drop:
-      - ALL
-    cap_add:
-      - NET_BIND_SERVICE
-      - CHOWN
-      - SETGID
-      - SETUID
-      - DAC_OVERRIDE
-    ports:
-      - "${HTTP_PORT:-80}:80"
-    volumes:
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/conf.d:/etc/nginx/conf.d:ro
-      - static_data:/code/staticfiles:ro
-      - media_data:/code/media:ro
-    depends_on:
-      backend:
-        condition: service_healthy
-    networks:
-      - frontend
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
-      interval: 30s
+      test: ["CMD-SHELL", "pg_isready -U peripatos -d peripatos"]
+      interval: 5s
       timeout: 5s
-      retries: 5
-    restart: unless-stopped
-    mem_limit: 128m
-    mem_reservation: 32m
+      retries: 20
+
+  cache:
+    <<: *hardening
+    profiles: [standalone]
+    image: redis:7.4-alpine
+    cap_add: [SETGID, SETUID]
+    volumes: [cache_data:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
 
 networks:
-  frontend:
-    driver: bridge
-  # Postgres + Redis: sin salida a Internet
-  backend:
-    driver: bridge
-    internal: true
+  hub:
+    name: ${HUB_NETWORK:-hub}
+    external: ${HUB_NETWORK_EXTERNAL:-true}
 
 volumes:
-  postgres_data:
-  redis_data:
-  media_data:
-  static_data:
-  private_data:
+  db_data:
+  cache_data:
+  media:

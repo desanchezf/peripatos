@@ -1,0 +1,76 @@
+/* Detalles propios de cada app (propuesta «Estilos de Apps Hub»). Todo con los tokens del tema. */
+
+/* Betting · fichas de tablero */
+.ah-flaps { display: inline-flex; align-items: center; gap: 6px; }
+.ah-flaps em { font: 600 var(--fs-2xs)/1 var(--font-body); font-style: normal; letter-spacing: 0.1em; color: var(--ink-muted); }
+.ah-flaps__digits { display: inline-flex; gap: 2px; }
+.ah-flaps__digits i {
+  position: relative;
+  font: 600 var(--fs-2xl)/1 var(--font-mono);
+  font-style: normal;
+  min-width: 1.05em;
+  padding: 6px 2px;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface-2);
+  border-radius: var(--radius-xs);
+}
+.ah-flaps__digits i::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--bg); opacity: 0.8; }
+.ah-flaps__digits i.is-sep { min-width: 0.5em; background: none; padding: 6px 0; }
+.ah-flaps__digits i.is-sep::after { display: none; }
+.ah-flaps.is-hl .ah-flaps__digits i:not(.is-sep) { color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+
+/* Gym · discos de pesas */
+.ah-plates { display: flex; flex-wrap: wrap; gap: 16px; }
+.ah-plate { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ah-plate__disc {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  color: var(--plate-ink);
+  box-shadow: var(--shadow-plate);
+}
+.ah-plate__disc::before {
+  content: ""; position: absolute; width: 13px; height: 13px; border-radius: 50%;
+  background: var(--bg); top: 50%; left: 50%; transform: translate(-50%, -50%);
+}
+.ah-plate__disc b { position: relative; top: -12px; font: 600 var(--fs-md)/1 var(--font-mono); }
+.ah-plate__disc span { position: relative; top: 12px; font: 600 var(--fs-3xs)/1 var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; }
+.ah-plate--neg .ah-plate__disc { background: var(--chart-1, var(--negative)); }
+.ah-plate--primary .ah-plate__disc { background: var(--chart-2, var(--primary)); }
+.ah-plate--accent .ah-plate__disc { background: var(--chart-3, var(--accent)); color: var(--plate-ink-on-accent); }
+.ah-plate--pos .ah-plate__disc { background: var(--chart-4, var(--positive)); }
+.ah-plate__note { font: 500 var(--fs-xs)/1.2 var(--font-body); color: var(--ink-muted); }
+
+/* Car · cuentakilómetros */
+.ah-odo { display: inline-flex; align-items: center; gap: 3px; }
+.ah-odo i {
+  font: 500 var(--fs-4xl)/1 var(--font-mono); font-style: normal; min-width: 1.15em; padding: 7px 2px; text-align: center;
+  background: var(--ink); color: var(--bg); border-radius: var(--radius-xs);
+}
+.ah-odo i.is-last { background: var(--primary); color: var(--on-primary); }
+.ah-odo > span { margin-left: 6px; font: 500 var(--fs-sm)/1 var(--font-body); color: var(--ink-muted); }
+
+/* Tiro · sello de veredicto */
+.ah-stamp {
+  display: inline-block;
+  transform: rotate(-4deg);
+  font: 800 var(--fs-sm)/1 var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 9px;
+  border: 2.5px solid currentColor;
+  border-radius: var(--radius-tag);
+  white-space: nowrap;
+}
+.ah-stamp--lg { font-size: var(--fs-lg); padding: 8px 12px; border-width: 3px; }
+.ah-stamp--pos { color: var(--positive); }
+.ah-stamp--neg { color: var(--negative); }
+.ah-stamp--warn { color: var(--warning); }
+.ah-stamp--neutral { color: var(--ink-muted); }
+/* Tiro · lo que se dice, subrayado con rotulador */
+.ah-marker { background: linear-gradient(transparent 40%, color-mix(in srgb, var(--accent) 70%, transparent) 40%, color-mix(in srgb, var(--accent) 70%, transparent) 90%, transparent 90%); color: inherit; padding: 0 2px; }
