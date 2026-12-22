@@ -140,7 +140,9 @@
   resize: none;
   overflow-y: auto;
 }
-.ah-assistant__input:focus { outline: none; }
+/* El foco lo marca la caja (redondeada): sin el anillo de las hojas que lo ponen en todo :focus-visible */
+.ah-assistant__input:focus,
+.ah-assistant__input:focus-visible { outline: none; box-shadow: none; }
 .ah-assistant__send {
   flex: none;
   display: grid;
