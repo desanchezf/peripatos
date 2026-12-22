@@ -16,6 +16,13 @@ server {
 
     location = /healthz { access_log off; return 200 "ok\n"; }
     location = /config.js { add_header Cache-Control "no-store"; }
+    # .mjs (p. ej. el worker de pdf.js): la imagen de nginx los serviría como octet-stream y el navegador no los
+    # carga como módulo. Va antes que /assets/ por ser una regex.
+    location ~* \.mjs$ {
+        types { }
+        default_type text/javascript;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
     location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
     location / { try_files $uri /index.html; }
 }

@@ -8,7 +8,9 @@ import { IconButton } from '../ui'
 import type { TocItem, ViewerProps } from './viewer'
 
 // pdf.js usa APIs muy recientes: el worker legacy y este polyfill lo mantienen en navegadores de hace unos meses
-pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url).toString()
+// ?v=2: antes nginx servía el .mjs como octet-stream y los navegadores guardaron esa respuesta (immutable, un año);
+// con otra URL se pide de nuevo.
+pdfjs.GlobalWorkerOptions.workerSrc = `${new URL('pdfjs-dist/legacy/build/pdf.worker.min.mjs', import.meta.url)}?v=2`
 for (const type of [Map, WeakMap]) {
   const proto = type.prototype as unknown as Record<string, unknown>
   proto.getOrInsertComputed ??= function (this: Map<unknown, unknown>, key: unknown, compute: (key: unknown) => unknown) {
