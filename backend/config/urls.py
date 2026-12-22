@@ -2,7 +2,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, re_path
 
-from assistant.views import ModelsView, UsageView
+from assistant.views import ConversationsView, ConversationView, ModelsView, UsageView
 from common import views as common_views
 from common.assistant import AssistantView, ConfirmView
 from common.local_auth import LoginView
@@ -23,6 +23,8 @@ urlpatterns = [
     path("api/assistant/confirm/", ConfirmView.as_view(), name="assistant-confirm"),
     path("api/assistant/models/", ModelsView.as_view(), name="assistant-models"),
     path("api/assistant/usage/", UsageView.as_view(), name="assistant-usage"),
+    path("api/assistant/conversations/", ConversationsView.as_view(), name="assistant-conversations"),
+    path("api/assistant/conversations/<int:pk>/", ConversationView.as_view(), name="assistant-conversation"),
     path("private/<path:path>", admin.site.admin_view(private_file), name="private-file"),
     path("api/dashboard/", include("dashboard.urls")),
     path("api/theory/", include("theory.urls")),

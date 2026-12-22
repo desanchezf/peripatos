@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AssistantPage } from "./Assistant";
@@ -42,12 +42,27 @@ const USAGE = {
   ],
 };
 
-let calls: { url: string; body: unknown }[] = [];
+const SAVED = [
+  { id: 3, title: "Gastos de luz", updated_at: new Date().toISOString(), messages: 2 },
+  { id: 4, title: "Viaje a Roma", updated_at: "2026-01-02T10:00:00Z", messages: 2 },
+];
+
+let calls: { url: string; method: string; body: unknown }[] = [];
+let saved: typeof SAVED = [];
 
 function respond(url: string, init?: RequestInit) {
   const body = init?.body ? JSON.parse(String(init.body)) : undefined;
-  calls.push({ url, body });
+  const method = init?.method ?? "GET";
+  calls.push({ url, method, body });
   let data: unknown = { suggestions: ["¿Qué tengo?"] };
+  if (url.startsWith("/api/assistant/conversations/")) {
+    if (method === "POST") data = { id: 7, title: "¿Qué tengo?", messages: body.messages, confirms: body.confirms };
+    else if (method === "DELETE") return Promise.resolve(new Response(null, { status: 204 }));
+    else if (url === "/api/assistant/conversations/3/")
+      data = { id: 3, title: "Gastos de luz", confirms: {}, messages: [{ role: "user", content: "¿Cuánto pagué de luz?" }, { role: "assistant", content: "84 € en noviembre" }] };
+    else if (method === "GET") data = saved;
+    else data = { id: 7, ...body };
+  }
   if (url === "/api/assistant/models/") data = MODELS;
   if (url.startsWith("/api/assistant/usage/")) data = USAGE;
   if (init?.method === "POST" && url === "/api/assistant/") data = REPLY;
@@ -57,10 +72,14 @@ function respond(url: string, init?: RequestInit) {
 
 beforeEach(() => {
   calls = [];
+  saved = [];
   sessionStorage.clear();
   vi.stubGlobal("fetch", vi.fn(respond));
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("AssistantPage", () => {
   it("envía la conversación, enseña los pasos y confirma el borrado aparte", async () => {
@@ -69,7 +88,7 @@ describe("AssistantPage", () => {
     fireEvent.click(await screen.findByRole("button", { name: "¿Qué tengo?" }));
 
     expect(await screen.findByText(REPLY.answer)).toBeInTheDocument();
-    expect(calls.find((c) => c.url === "/api/assistant/" && c.body)?.body).toEqual({
+    expect(calls.find((c) => c.url === "/api/assistant/" && c.method === "POST")?.body).toEqual({
       messages: [{ role: "user", content: "¿Qué tengo?" }],
       model: "rapido:1b",
     });
@@ -77,9 +96,34 @@ describe("AssistantPage", () => {
     expect(screen.getByText("1 consulta")).toBeInTheDocument();
     expect(screen.getByRole("alert")).toHaveTextContent("No se ha guardado: Editar nota");
 
+    // La conversación se guarda tras la respuesta (pasos incluidos)
+    await waitFor(() => expect(calls.some((c) => c.url === "/api/assistant/conversations/" && c.method === "POST")).toBe(true));
+    const created = calls.find((c) => c.url === "/api/assistant/conversations/" && c.method === "POST")!.body as { messages: { content: string }[] };
+    expect(created.messages.map((m) => m.content)).toEqual(["¿Qué tengo?", REPLY.answer]);
+
     fireEvent.click(screen.getByRole("button", { name: "Confirmar borrado" }));
     expect(await screen.findByText("Borrado")).toBeInTheDocument();
-    expect(calls.at(-1)).toEqual({ url: "/api/assistant/confirm/", body: { token: "tok" } });
+    expect(calls).toContainEqual({ url: "/api/assistant/confirm/", method: "POST", body: { token: "tok" } });
+    // y el borrado confirmado queda guardado en la conversación
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "PATCH")).toMatchObject({ url: "/api/assistant/conversations/7/", method: "PATCH", body: { confirms: { tok: "done" } } }),
+    );
+  });
+
+  it("lista las conversaciones por fecha, abre una y la borra", async () => {
+    saved = SAVED;
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<AssistantPage />);
+    expect(await screen.findByText("Hoy")).toBeInTheDocument();
+    expect(screen.getByText("Anteriores")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Gastos de luz" }));
+    expect(await screen.findByText("84 € en noviembre")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Gastos de luz" })).toHaveAttribute("aria-current", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "Borrar «Gastos de luz»" }));
+    await waitFor(() => expect(calls).toContainEqual({ url: "/api/assistant/conversations/3/", method: "DELETE", body: undefined }));
+    expect(await screen.findByText("¿En qué te ayudo?")).toBeInTheDocument();
   });
 
   it("si el modelo no está, lo dice y no lo devuelve al historial", async () => {

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Check, CircleAlert, Eraser, Search, Send, Sparkles, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Check, CircleAlert, History, MessageSquarePlus, Pencil, Search, Send, Sparkles, Trash2 } from "lucide-react";
 
-import { apiErrorMessage, apiGet, apiPost } from "../api/client";
+import { apiDelete, apiErrorMessage, apiGet, apiPatch, apiPost } from "../api/client";
 import { APP_ID } from "../app.config";
 import { Button, PageHeader } from "../components";
 import "./Assistant.css";
@@ -15,7 +15,10 @@ import { UsageStats, type Usage } from "./UsageStats";
  *
  * Modelos, prompts y registro de uso: app `assistant` del backend (admin → Asistente). Si hay más de un modelo de
  * chat activo se puede elegir (GET /api/assistant/models/); la pestaña «Uso» enseña el uso del modelo del usuario
- * (GET /api/assistant/usage/). */
+ * (GET /api/assistant/usage/).
+ *
+ * Conversaciones: cada una se guarda en el servidor tras cada respuesta (/api/assistant/conversations/, del usuario)
+ * y se retoma desde la lista de la izquierda. La abierta se recuerda en la pestaña (sessionStorage). */
 
 interface Step {
   tool: string;
@@ -49,16 +52,61 @@ interface Message {
 /** token → "busy" | "done" | mensaje de error. */
 type Confirms = Record<string, string>;
 
-const STORE = `ah-assistant:${APP_ID}`;
+interface Chat {
+  /** Conversación guardada en el servidor; null hasta la primera respuesta. */
+  id: number | null;
+  messages: Message[];
+  confirms: Confirms;
+}
 
-function load(): { messages: Message[]; confirms: Confirms } {
+interface Summary {
+  id: number;
+  title: string;
+  updated_at: string;
+  messages: number;
+}
+
+interface Saved {
+  id: number;
+  title: string;
+  messages: Message[];
+  confirms: Confirms;
+}
+
+const STORE = `ah-assistant:${APP_ID}`;
+const EMPTY: Chat = { id: null, messages: [], confirms: {} };
+
+function load(): Chat {
   try {
     const saved = JSON.parse(sessionStorage.getItem(STORE) ?? "");
-    if (Array.isArray(saved?.messages)) return { messages: saved.messages, confirms: saved.confirms ?? {} };
+    if (Array.isArray(saved?.messages)) {
+      return { id: typeof saved.id === "number" ? saved.id : null, messages: saved.messages, confirms: saved.confirms ?? {} };
+    }
   } catch {
     /* nada guardado */
   }
-  return { messages: [], confirms: {} };
+  return EMPTY;
+}
+
+const DAY = 86_400_000;
+
+/** Hoy, Ayer, Últimos 7 días, Últimos 30 días y Anteriores, en ese orden y sin grupos vacíos. */
+function groupByDate(rows: Summary[], now = new Date()): [string, Summary[]][] {
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const label = (iso: string) => {
+    const t = new Date(iso).getTime();
+    if (t >= today) return "Hoy";
+    if (t >= today - DAY) return "Ayer";
+    if (t >= today - 7 * DAY) return "Últimos 7 días";
+    if (t >= today - 30 * DAY) return "Últimos 30 días";
+    return "Anteriores";
+  };
+  const groups = new Map<string, Summary[]>();
+  for (const row of rows) {
+    const key = label(row.updated_at);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups];
 }
 
 /** crear_proyecto → «Crear proyecto». */
@@ -136,17 +184,111 @@ export function AssistantUsage() {
   return <UsageStats load={loadUsage} />;
 }
 
+/** Lista de conversaciones guardadas: buscar, abrir, renombrar y borrar. */
+function ConversationList({ rows, current, query, onQuery, onOpen, onRename, onDelete, onNew, disabled }: {
+  rows: Summary[] | null;
+  current: number | null;
+  query: string;
+  onQuery: (q: string) => void;
+  onOpen: (id: number) => void;
+  onRename: (id: number, title: string) => void;
+  onDelete: (row: Summary) => void;
+  onNew: () => void;
+  disabled: boolean;
+}) {
+  const [editing, setEditing] = useState<number | null>(null);
+  const [draft, setDraft] = useState("");
+
+  function finish(row: Summary, save: boolean) {
+    setEditing(null);
+    if (save && draft.trim() && draft.trim() !== row.title) onRename(row.id, draft.trim());
+  }
+
+  return (
+    <nav className="ah-assistant__history" aria-label="Conversaciones">
+      <Button variant="soft" icon={<MessageSquarePlus size={16} aria-hidden />} onClick={onNew} disabled={disabled}>
+        Nueva conversación
+      </Button>
+      <label className="ah-assistant__history-search">
+        <Search size={14} aria-hidden />
+        <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Buscar" aria-label="Buscar conversaciones" />
+      </label>
+      {rows === null ? (
+        <p className="ah-assistant__history-empty">Cargando…</p>
+      ) : rows.length === 0 ? (
+        <p className="ah-assistant__history-empty">{query ? "Ninguna coincide." : "Aún no hay conversaciones guardadas."}</p>
+      ) : (
+        groupByDate(rows).map(([label, group]) => (
+          <section key={label} className="ah-assistant__history-group">
+            <h3 className="ah-assistant__history-label">{label}</h3>
+            <ul>
+              {group.map((row) => (
+                <li key={row.id} className={`ah-assistant__history-item${row.id === current ? " is-current" : ""}`}>
+                  {editing === row.id ? (
+                    <input
+                      className="ah-assistant__history-rename"
+                      value={draft}
+                      autoFocus
+                      aria-label="Nuevo título"
+                      onChange={(e) => setDraft(e.target.value)}
+                      onBlur={() => finish(row, true)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") finish(row, true);
+                        if (e.key === "Escape") finish(row, false);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="ah-assistant__history-open"
+                        onClick={() => onOpen(row.id)}
+                        aria-current={row.id === current ? "true" : undefined}
+                        disabled={disabled}
+                        title={row.title}
+                      >
+                        {row.title || "Sin título"}
+                      </button>
+                      <span className="ah-assistant__history-actions">
+                        <button type="button" className="ah-assistant__history-icon" aria-label={`Renombrar «${row.title}»`} title="Renombrar"
+                          onClick={() => { setDraft(row.title); setEditing(row.id); }}>
+                          <Pencil size={14} aria-hidden />
+                        </button>
+                        <button type="button" className="ah-assistant__history-icon" aria-label={`Borrar «${row.title}»`} title="Borrar"
+                          onClick={() => onDelete(row)} disabled={disabled}>
+                          <Trash2 size={14} aria-hidden />
+                        </button>
+                      </span>
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
+      )}
+    </nav>
+  );
+}
+
 /** Página «Asistente»: se monta en una ruta de la app (p. ej. `asistente`) y su sección en la barra lateral. */
 export function AssistantPage({ title = "Asistente", subtitle }: { title?: string; subtitle?: string }) {
-  const [{ messages, confirms }, setState] = useState(load);
+  const [chat, setChat] = useState<Chat>(load);
+  const { messages, confirms } = chat;
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [tab, setTab] = useState<"chat" | "usage">("chat");
   const [models, setModels] = useState<ModelOption[]>([]);
   const [model, setModel] = useState("");
+  const [rows, setRows] = useState<Summary[] | null>(null);
+  const [query, setQuery] = useState("");
+  const [showHistory, setShowHistory] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
+  // La conversación al día para lo que termina después de un render (guardar tras la respuesta o la confirmación)
+  const current = useRef(chat);
+  current.current = chat;
 
   // La caja crece con el texto (hasta el máximo del CSS) y vuelve a una línea al enviar
   useEffect(() => {
@@ -157,9 +299,9 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
   }, [text]);
 
   useEffect(() => {
-    sessionStorage.setItem(STORE, JSON.stringify({ messages, confirms }));
+    sessionStorage.setItem(STORE, JSON.stringify(chat));
     end.current?.scrollIntoView?.({ block: "end" });
-  }, [messages, confirms]);
+  }, [chat]);
 
   useEffect(() => {
     apiGet<{ suggestions: string[] }>("/api/assistant/")
@@ -173,36 +315,109 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
       .catch(() => setModels([]));
   }, []);
 
-  const setMessages = (fn: (m: Message[]) => Message[]) => setState((s) => ({ ...s, messages: fn(s.messages) }));
-  const setConfirm = (token: string, value: string) => setState((s) => ({ ...s, confirms: { ...s.confirms, [token]: value } }));
+  const refresh = useCallback((q: string) => {
+    apiGet<Summary[]>(`/api/assistant/conversations/${q ? `?q=${encodeURIComponent(q)}` : ""}`)
+      .then(setRows)
+      .catch(() => setRows([]));
+  }, []);
+
+  // La búsqueda espera a que se deje de escribir
+  useEffect(() => {
+    const timer = setTimeout(() => refresh(query.trim()), query ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [query, refresh]);
+
+  /** Guarda la conversación en el servidor (la crea la primera vez). Si falla, sigue en la pestaña. */
+  async function persist(next: Chat) {
+    try {
+      const body = { messages: next.messages, confirms: next.confirms };
+      if (next.id === null) {
+        const saved = await apiPost<Saved>("/api/assistant/conversations/", body);
+        // Solo si sigue abierta la misma (no se ha empezado otra mientras se guardaba)
+        setChat((c) => (c.id === null && c.messages[0] === next.messages[0] ? { ...c, id: saved.id } : c));
+      } else {
+        await apiPatch(`/api/assistant/conversations/${next.id}/`, body);
+      }
+      refresh(query.trim());
+    } catch {
+      /* sin guardar: la conversación sigue abierta en la pestaña */
+    }
+  }
 
   async function send(content: string) {
     content = content.trim();
     if (!content || busy) return;
     const history = [...messages, { role: "user" as const, content }];
-    setMessages(() => history);
+    setChat((c) => ({ ...c, messages: history }));
     setText("");
     setBusy(true);
+    let answer: Message;
     try {
       const reply = await apiPost<Reply>("/api/assistant/", {
         messages: history.filter((m) => !m.failed).map(({ role, content }) => ({ role, content })),
         ...(models.length > 1 && model ? { model } : {}),
       });
-      setMessages((m) => [...m, { role: "assistant", content: reply.answer, steps: reply.steps, notSaved: reply.not_saved }]);
+      answer = { role: "assistant", content: reply.answer, steps: reply.steps, notSaved: reply.not_saved };
     } catch (err) {
-      setMessages((m) => [...m, { role: "assistant", content: apiErrorMessage(err), failed: true }]);
+      answer = { role: "assistant", content: apiErrorMessage(err), failed: true };
     } finally {
       setBusy(false);
     }
+    const next = { ...current.current, messages: [...history, answer] };
+    setChat(next);
+    void persist(next);
   }
 
   async function confirm(token: string) {
-    setConfirm(token, "busy");
+    const mark = (value: string) => {
+      const next = { ...current.current, confirms: { ...current.current.confirms, [token]: value } };
+      setChat(next);
+      return next;
+    };
+    mark("busy");
     try {
       await apiPost("/api/assistant/confirm/", { token });
-      setConfirm(token, "done");
+      void persist(mark("done"));
     } catch (err) {
-      setConfirm(token, apiErrorMessage(err));
+      mark(apiErrorMessage(err));
+    }
+  }
+
+  async function open(id: number) {
+    setShowHistory(false);
+    if (id === chat.id) return;
+    try {
+      const saved = await apiGet<Saved>(`/api/assistant/conversations/${id}/`);
+      setChat({ id: saved.id, messages: saved.messages, confirms: saved.confirms ?? {} });
+      setText("");
+    } catch {
+      refresh(query.trim());
+    }
+  }
+
+  function startNew() {
+    setShowHistory(false);
+    setChat(EMPTY);
+    setText("");
+    input.current?.focus();
+  }
+
+  async function rename(id: number, value: string) {
+    setRows((r) => r && r.map((row) => (row.id === id ? { ...row, title: value } : row)));
+    try {
+      await apiPatch(`/api/assistant/conversations/${id}/`, { title: value });
+    } finally {
+      refresh(query.trim());
+    }
+  }
+
+  async function remove(row: Summary) {
+    if (!window.confirm(`¿Borrar la conversación «${row.title || "Sin título"}»?`)) return;
+    try {
+      await apiDelete(`/api/assistant/conversations/${row.id}/`);
+      if (row.id === chat.id) setChat(EMPTY);
+    } finally {
+      refresh(query.trim());
     }
   }
 
@@ -224,6 +439,17 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
         title={title}
         actions={
           <div className="ah-assistant__actions">
+            {tab === "chat" && (
+              <Button
+                variant="ghost"
+                className="ah-assistant__history-toggle"
+                icon={<History size={16} aria-hidden />}
+                aria-expanded={showHistory}
+                onClick={() => setShowHistory((v) => !v)}
+              >
+                Conversaciones
+              </Button>
+            )}
             {tab === "chat" && models.length > 1 && (
               <select className="ah-input ah-assistant__model" value={model} onChange={(e) => setModel(e.target.value)} aria-label="Modelo" disabled={busy}>
                 {models.map((m) => (
@@ -232,11 +458,6 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
                   </option>
                 ))}
               </select>
-            )}
-            {tab === "chat" && messages.length > 0 && (
-              <Button variant="ghost" icon={<Eraser size={16} aria-hidden />} onClick={() => setState({ messages: [], confirms: {} })} disabled={busy}>
-                Nueva conversación
-              </Button>
             )}
             <div className="ah-assistant__tabs" role="tablist" aria-label="Vista">
               <Button role="tab" aria-selected={tab === "chat"} variant={tab === "chat" ? "soft" : "ghost"} onClick={() => setTab("chat")}>
@@ -253,66 +474,79 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
       {tab === "usage" ? (
         <AssistantUsage />
       ) : (
-        <>
-      <div className="ah-assistant__log" aria-live="polite">
-        {messages.length === 0 && (
-          <div className="ah-assistant__empty">
-            <span className="ah-assistant__empty-icon" aria-hidden>
-              <Sparkles size={22} />
-            </span>
-            <h2 className="ah-assistant__empty-title">¿En qué te ayudo?</h2>
-            <p className="ah-assistant__empty-text">
-              {subtitle ?? "Pregunta por tus datos o pide que guarde o cambie algo. Los borrados los confirmas tú."}
-            </p>
-            {suggestions.length > 0 && (
-              <div className="ah-assistant__suggestions">
-                {suggestions.map((s) => (
-                  <button key={s} type="button" className="ah-assistant__suggestion" onClick={() => void send(s)} disabled={busy}>
-                    {s}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-        {messages.map((m, i) => (
-          <div
-            key={i}
-            className={`ah-assistant__msg ah-assistant__msg--${m.role}${m.failed ? " ah-assistant__msg--failed" : ""}`}
-          >
-            <div className="ah-assistant__text">{m.content}</div>
-            {m.steps && m.steps.length > 0 && <Steps steps={m.steps} confirms={confirms} onConfirm={confirm} />}
-            {m.notSaved && m.notSaved.length > 0 && (
-              <div className="ah-assistant__warn" role="alert">
-                <CircleAlert size={14} aria-hidden /> No se ha guardado: {m.notSaved.map((n) => toolLabel(n.tool)).join(", ")}
-              </div>
-            )}
-          </div>
-        ))}
-        {busy && <div className="ah-assistant__msg ah-assistant__msg--assistant ah-assistant__thinking">Pensando…</div>}
-        <div ref={end} />
-      </div>
-
-      <form className="ah-assistant__form" onSubmit={onSubmit}>
-        <div className="ah-assistant__composer">
-          <textarea
-            ref={input}
-            className="ah-assistant__input"
-            rows={1}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder="Escribe tu pregunta…"
-            aria-label="Mensaje para el asistente"
+        <div className={`ah-assistant__layout${showHistory ? " is-history-open" : ""}`}>
+          <ConversationList
+            rows={rows}
+            current={chat.id}
+            query={query}
+            onQuery={setQuery}
+            onOpen={(id) => void open(id)}
+            onRename={(id, value) => void rename(id, value)}
+            onDelete={(row) => void remove(row)}
+            onNew={startNew}
             disabled={busy}
           />
-          <button type="submit" className="ah-assistant__send" aria-label="Enviar" title="Enviar" disabled={busy || !text.trim()}>
-            <Send size={16} aria-hidden />
-          </button>
+          <div className="ah-assistant__chat">
+            <div className="ah-assistant__log" aria-live="polite">
+              {messages.length === 0 && (
+                <div className="ah-assistant__empty">
+                  <span className="ah-assistant__empty-icon" aria-hidden>
+                    <Sparkles size={22} />
+                  </span>
+                  <h2 className="ah-assistant__empty-title">¿En qué te ayudo?</h2>
+                  <p className="ah-assistant__empty-text">
+                    {subtitle ?? "Pregunta por tus datos o pide que guarde o cambie algo. Los borrados los confirmas tú."}
+                  </p>
+                  {suggestions.length > 0 && (
+                    <div className="ah-assistant__suggestions">
+                      {suggestions.map((s) => (
+                        <button key={s} type="button" className="ah-assistant__suggestion" onClick={() => void send(s)} disabled={busy}>
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {messages.map((m, i) => (
+                <div
+                  key={i}
+                  className={`ah-assistant__msg ah-assistant__msg--${m.role}${m.failed ? " ah-assistant__msg--failed" : ""}`}
+                >
+                  <div className="ah-assistant__text">{m.content}</div>
+                  {m.steps && m.steps.length > 0 && <Steps steps={m.steps} confirms={confirms} onConfirm={confirm} />}
+                  {m.notSaved && m.notSaved.length > 0 && (
+                    <div className="ah-assistant__warn" role="alert">
+                      <CircleAlert size={14} aria-hidden /> No se ha guardado: {m.notSaved.map((n) => toolLabel(n.tool)).join(", ")}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {busy && <div className="ah-assistant__msg ah-assistant__msg--assistant ah-assistant__thinking">Pensando…</div>}
+              <div ref={end} />
+            </div>
+
+            <form className="ah-assistant__form" onSubmit={onSubmit}>
+              <div className="ah-assistant__composer">
+                <textarea
+                  ref={input}
+                  className="ah-assistant__input"
+                  rows={1}
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={onKeyDown}
+                  placeholder="Escribe tu pregunta…"
+                  aria-label="Mensaje para el asistente"
+                  disabled={busy}
+                />
+                <button type="submit" className="ah-assistant__send" aria-label="Enviar" title="Enviar" disabled={busy || !text.trim()}>
+                  <Send size={16} aria-hidden />
+                </button>
+              </div>
+              <p className="ah-assistant__hint">Intro envía · Mayús+Intro salta de línea</p>
+            </form>
+          </div>
         </div>
-        <p className="ah-assistant__hint">Intro envía · Mayús+Intro salta de línea</p>
-      </form>
-        </>
       )}
     </div>
   );
