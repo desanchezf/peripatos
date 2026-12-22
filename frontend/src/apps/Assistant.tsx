@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Check, CircleAlert, Eraser, Search, Send, Trash2 } from "lucide-react";
+import { Check, CircleAlert, Eraser, Search, Send, Sparkles, Trash2 } from "lucide-react";
 
 import { apiErrorMessage, apiGet, apiPost } from "../api/client";
 import { APP_ID } from "../app.config";
@@ -146,6 +146,15 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
   const [models, setModels] = useState<ModelOption[]>([]);
   const [model, setModel] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
+
+  // La caja crece con el texto (hasta el máximo del CSS) y vuelve a una línea al enviar
+  useEffect(() => {
+    const box = input.current;
+    if (!box) return;
+    box.style.height = "auto";
+    box.style.height = `${box.scrollHeight}px`;
+  }, [text]);
 
   useEffect(() => {
     sessionStorage.setItem(STORE, JSON.stringify({ messages, confirms }));
@@ -213,7 +222,6 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
     <div className="ah-assistant">
       <PageHeader
         title={title}
-        subtitle={subtitle ?? "Pregunta por tus datos o pide que guarde o cambie algo. Los borrados los confirmas tú."}
         actions={
           <div className="ah-assistant__actions">
             {tab === "chat" && models.length > 1 && (
@@ -247,13 +255,24 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
       ) : (
         <>
       <div className="ah-assistant__log" aria-live="polite">
-        {messages.length === 0 && suggestions.length > 0 && (
-          <div className="ah-assistant__suggestions">
-            {suggestions.map((s) => (
-              <Button key={s} variant="soft" onClick={() => void send(s)} disabled={busy}>
-                {s}
-              </Button>
-            ))}
+        {messages.length === 0 && (
+          <div className="ah-assistant__empty">
+            <span className="ah-assistant__empty-icon" aria-hidden>
+              <Sparkles size={22} />
+            </span>
+            <h2 className="ah-assistant__empty-title">¿En qué te ayudo?</h2>
+            <p className="ah-assistant__empty-text">
+              {subtitle ?? "Pregunta por tus datos o pide que guarde o cambie algo. Los borrados los confirmas tú."}
+            </p>
+            {suggestions.length > 0 && (
+              <div className="ah-assistant__suggestions">
+                {suggestions.map((s) => (
+                  <button key={s} type="button" className="ah-assistant__suggestion" onClick={() => void send(s)} disabled={busy}>
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {messages.map((m, i) => (
@@ -275,19 +294,23 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
       </div>
 
       <form className="ah-assistant__form" onSubmit={onSubmit}>
-        <textarea
-          className="ah-input ah-assistant__input"
-          rows={2}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder="Escribe tu pregunta… (Intro envía, Mayús+Intro salta de línea)"
-          aria-label="Mensaje para el asistente"
-          disabled={busy}
-        />
-        <Button type="submit" icon={<Send size={16} aria-hidden />} disabled={busy || !text.trim()}>
-          Enviar
-        </Button>
+        <div className="ah-assistant__composer">
+          <textarea
+            ref={input}
+            className="ah-assistant__input"
+            rows={1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder="Escribe tu pregunta…"
+            aria-label="Mensaje para el asistente"
+            disabled={busy}
+          />
+          <button type="submit" className="ah-assistant__send" aria-label="Enviar" title="Enviar" disabled={busy || !text.trim()}>
+            <Send size={16} aria-hidden />
+          </button>
+        </div>
+        <p className="ah-assistant__hint">Intro envía · Mayús+Intro salta de línea</p>
       </form>
         </>
       )}
