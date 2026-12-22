@@ -2,11 +2,14 @@ import { useState, type FormEvent } from "react";
 
 import { apiErrorMessage } from "../api/client";
 import { Button, Card, Field, Logo } from "../components";
+import { useAppTheme } from "../theming";
 import { useAuth } from "./AuthContext";
 
 /** Login local (authMode "local"): usuario y contraseña de la app. Lo muestra RequireAuth si no hay sesión. */
 export function LoginForm() {
   const { loginWithPassword, sessionExpired } = useAuth();
+  // Fuera del marco de la app: aplica su tema (paleta y modo guardados o los de la app), como el resto de pantallas
+  useAppTheme();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
