@@ -57,7 +57,7 @@ export default function DashboardPage() {
 
   return (
     <div className="pt-dash">
-      <h1 className="nt-sr-only">Panel</h1>
+      <h1 className="nt-sr-only">Dashboard</h1>
       <section className="pt-bento" aria-label="Métricas">
         <Metric
           to="/peripatos/readings" icon="book" label="Lecturas pendientes" className="pt-m-readings"

@@ -47,7 +47,7 @@ export default function NoticesPage() {
     <div className="nt-page">
       <header className="nt-page-head">
         <div>
-          <Link to="/peripatos" className="pt-back"><Icon name="chevron-left" size={14} />Panel</Link>
+          <Link to="/peripatos" className="pt-back"><Icon name="chevron-left" size={14} />Dashboard</Link>
           <h1 className="t-title-1">Avisos</h1>
           <p className="nt-muted">Se muestran en el panel de todos los usuarios hasta que los descartan.</p>
         </div>

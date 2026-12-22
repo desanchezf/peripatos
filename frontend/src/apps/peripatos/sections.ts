@@ -5,7 +5,7 @@ import type { AppSection } from "../AppShell";
 
 /** Secciones de la barra lateral (y su ruta en App.tsx). */
 export const SECTIONS: AppSection[] = [
-  { to: APP_BASE, label: "Panel", icon: LayoutDashboard, end: true },
+  { to: APP_BASE, label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: `${APP_BASE}/readings`, label: "Lecturas", icon: BookOpen },
   { to: `${APP_BASE}/quizzes`, label: "Cuestionarios", icon: ListChecks },
   { to: `${APP_BASE}/labs`, label: "Laboratorios", icon: FlaskConical },
