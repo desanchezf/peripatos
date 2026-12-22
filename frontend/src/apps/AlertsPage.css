@@ -1,16 +1,20 @@
-/* Fichero del design system común (design-system/frontend/apps/AlertsPage.css): lo copia sync.py. */
+/* Fichero del design system común (design-system/frontend/apps/AlertsPage.css): lo copia sync.py.
+ * El nivel lo marca el icono, en un círculo de su color: sin borde lateral de color, que con los radios grandes de
+ * algunos temas se curva. El fondo al pasar el ratón se recorta con las esquinas (overflow: hidden). */
 .ah-alerts { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.ah-alerts__item { border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--radius-control); background: var(--surface); }
-.ah-alerts__item--neg { border-left-color: var(--negative); }
-.ah-alerts__item--warn { border-left-color: var(--warning); }
-.ah-alerts__item--info { border-left-color: var(--primary); }
-.ah-alerts__link { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem 1rem; color: var(--ink); text-decoration: none; }
+.ah-alerts__item { overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.ah-alerts__link { display: flex; gap: 0.875rem; align-items: center; padding: 0.75rem 1rem; color: var(--ink); text-decoration: none; }
 a.ah-alerts__link:hover { background: var(--surface-2); }
-a.ah-alerts__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.ah-alerts__icon { flex: none; margin-top: 0.125rem; }
-.ah-alerts__item--neg .ah-alerts__icon { color: var(--negative); }
-.ah-alerts__item--warn .ah-alerts__icon { color: var(--warning); }
-.ah-alerts__item--info .ah-alerts__icon { color: var(--primary); }
+a.ah-alerts__link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ah-alerts__icon {
+  flex: none;
+  box-sizing: content-box;
+  padding: 0.5rem;
+  border-radius: var(--radius-pill);
+}
+.ah-alerts__item--neg .ah-alerts__icon { color: var(--negative); background: var(--negative-soft); }
+.ah-alerts__item--warn .ah-alerts__icon { color: var(--warning); background: var(--warning-soft); }
+.ah-alerts__item--info .ah-alerts__icon { color: var(--primary); background: var(--primary-soft); }
 .ah-alerts__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
 .ah-alerts__title { font-weight: 600; }
 .ah-alerts__detail { font-size: var(--fs-sm); color: var(--ink-muted); }
