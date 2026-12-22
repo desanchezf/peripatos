@@ -110,19 +110,23 @@ describe("AssistantPage", () => {
     );
   });
 
-  it("lista las conversaciones por fecha, abre una y la borra", async () => {
+  it("la pestaña «Conversaciones» las lista por fecha, abre una en el chat y la borra", async () => {
     saved = SAVED;
     vi.spyOn(window, "confirm").mockReturnValue(true);
     render(<AssistantPage />);
+    fireEvent.click(screen.getByRole("tab", { name: "Conversaciones" }));
     expect(await screen.findByText("Hoy")).toBeInTheDocument();
     expect(screen.getByText("Anteriores")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Gastos de luz" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Gastos de luz/ }));
     expect(await screen.findByText("84 € en noviembre")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Gastos de luz" })).toHaveAttribute("aria-current", "true");
+    expect(screen.getByRole("tab", { name: "Chat" })).toHaveAttribute("aria-selected", "true");
 
+    fireEvent.click(screen.getByRole("tab", { name: "Conversaciones" }));
+    expect(await screen.findByRole("button", { name: /^Gastos de luz/ })).toHaveAttribute("aria-current", "true");
     fireEvent.click(screen.getByRole("button", { name: "Borrar «Gastos de luz»" }));
     await waitFor(() => expect(calls).toContainEqual({ url: "/api/assistant/conversations/3/", method: "DELETE", body: undefined }));
+    fireEvent.click(screen.getByRole("tab", { name: "Chat" }));
     expect(await screen.findByText("¿En qué te ayudo?")).toBeInTheDocument();
   });
 

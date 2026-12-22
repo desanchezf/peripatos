@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Check, CircleAlert, History, MessageSquarePlus, Pencil, Search, Send, Sparkles, Trash2 } from "lucide-react";
+import { Check, CircleAlert, MessageSquarePlus, Pencil, Search, Send, Sparkles, Trash2 } from "lucide-react";
 
 import { apiDelete, apiErrorMessage, apiGet, apiPatch, apiPost } from "../api/client";
 import { APP_ID } from "../app.config";
@@ -18,7 +18,7 @@ import { UsageStats, type Usage } from "./UsageStats";
  * (GET /api/assistant/usage/).
  *
  * Conversaciones: cada una se guarda en el servidor tras cada respuesta (/api/assistant/conversations/, del usuario)
- * y se retoma desde la lista de la izquierda. La abierta se recuerda en la pestaña (sessionStorage). */
+ * y se retoma desde la pestaña «Conversaciones». La abierta se recuerda en la pestaña del navegador (sessionStorage). */
 
 interface Step {
   tool: string;
@@ -184,7 +184,14 @@ export function AssistantUsage() {
   return <UsageStats load={loadUsage} />;
 }
 
-/** Lista de conversaciones guardadas: buscar, abrir, renombrar y borrar. */
+/** Hora si es de hoy; si no, el día (y el año si no es el actual). */
+function when(iso: string, now = new Date()): string {
+  const d = new Date(iso);
+  if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleDateString("es-ES", { day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() ? { year: "numeric" } : {}) });
+}
+
+/** Pestaña «Conversaciones»: las guardadas, para buscar, abrir (vuelve al chat), renombrar y borrar. */
 function ConversationList({ rows, current, query, onQuery, onOpen, onRename, onDelete, onNew, disabled }: {
   rows: Summary[] | null;
   current: number | null;
@@ -206,13 +213,15 @@ function ConversationList({ rows, current, query, onQuery, onOpen, onRename, onD
 
   return (
     <nav className="ah-assistant__history" aria-label="Conversaciones">
-      <Button variant="soft" icon={<MessageSquarePlus size={16} aria-hidden />} onClick={onNew} disabled={disabled}>
-        Nueva conversación
-      </Button>
-      <label className="ah-assistant__history-search">
-        <Search size={14} aria-hidden />
-        <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Buscar" aria-label="Buscar conversaciones" />
-      </label>
+      <div className="ah-assistant__history-bar">
+        <label className="ah-assistant__history-search">
+          <Search size={16} aria-hidden />
+          <input type="search" value={query} onChange={(e) => onQuery(e.target.value)} placeholder="Buscar en las conversaciones" aria-label="Buscar conversaciones" />
+        </label>
+        <Button variant="soft" icon={<MessageSquarePlus size={16} aria-hidden />} onClick={onNew} disabled={disabled}>
+          Nueva conversación
+        </Button>
+      </div>
       {rows === null ? (
         <p className="ah-assistant__history-empty">Cargando…</p>
       ) : rows.length === 0 ? (
@@ -245,9 +254,11 @@ function ConversationList({ rows, current, query, onQuery, onOpen, onRename, onD
                         onClick={() => onOpen(row.id)}
                         aria-current={row.id === current ? "true" : undefined}
                         disabled={disabled}
-                        title={row.title}
                       >
-                        {row.title || "Sin título"}
+                        <span className="ah-assistant__history-title">{row.title || "Sin título"}</span>
+                        <span className="ah-assistant__history-meta">
+                          {when(row.updated_at)} · {row.messages === 1 ? "1 mensaje" : `${row.messages} mensajes`}
+                        </span>
                       </button>
                       <span className="ah-assistant__history-actions">
                         <button type="button" className="ah-assistant__history-icon" aria-label={`Renombrar «${row.title}»`} title="Renombrar"
@@ -278,12 +289,11 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
-  const [tab, setTab] = useState<"chat" | "usage">("chat");
+  const [tab, setTab] = useState<"chat" | "history" | "usage">("chat");
   const [models, setModels] = useState<ModelOption[]>([]);
   const [model, setModel] = useState("");
   const [rows, setRows] = useState<Summary[] | null>(null);
   const [query, setQuery] = useState("");
-  const [showHistory, setShowHistory] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // La conversación al día para lo que termina después de un render (guardar tras la respuesta o la confirmación)
@@ -384,7 +394,7 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
   }
 
   async function open(id: number) {
-    setShowHistory(false);
+    setTab("chat");
     if (id === chat.id) return;
     try {
       const saved = await apiGet<Saved>(`/api/assistant/conversations/${id}/`);
@@ -396,7 +406,7 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
   }
 
   function startNew() {
-    setShowHistory(false);
+    setTab("chat");
     setChat(EMPTY);
     setText("");
     input.current?.focus();
@@ -439,15 +449,9 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
         title={title}
         actions={
           <div className="ah-assistant__actions">
-            {tab === "chat" && (
-              <Button
-                variant="ghost"
-                className="ah-assistant__history-toggle"
-                icon={<History size={16} aria-hidden />}
-                aria-expanded={showHistory}
-                onClick={() => setShowHistory((v) => !v)}
-              >
-                Conversaciones
+            {tab === "chat" && messages.length > 0 && (
+              <Button variant="ghost" icon={<MessageSquarePlus size={16} aria-hidden />} onClick={startNew} disabled={busy}>
+                Nueva conversación
               </Button>
             )}
             {tab === "chat" && models.length > 1 && (
@@ -463,6 +467,9 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
               <Button role="tab" aria-selected={tab === "chat"} variant={tab === "chat" ? "soft" : "ghost"} onClick={() => setTab("chat")}>
                 Chat
               </Button>
+              <Button role="tab" aria-selected={tab === "history"} variant={tab === "history" ? "soft" : "ghost"} onClick={() => setTab("history")}>
+                Conversaciones
+              </Button>
               <Button role="tab" aria-selected={tab === "usage"} variant={tab === "usage" ? "soft" : "ghost"} onClick={() => setTab("usage")}>
                 Uso
               </Button>
@@ -473,8 +480,7 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
 
       {tab === "usage" ? (
         <AssistantUsage />
-      ) : (
-        <div className={`ah-assistant__layout${showHistory ? " is-history-open" : ""}`}>
+      ) : tab === "history" ? (
           <ConversationList
             rows={rows}
             current={chat.id}
@@ -486,6 +492,7 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
             onNew={startNew}
             disabled={busy}
           />
+      ) : (
           <div className="ah-assistant__chat">
             <div className="ah-assistant__log" aria-live="polite">
               {messages.length === 0 && (
@@ -546,7 +553,6 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
               <p className="ah-assistant__hint">Intro envía · Mayús+Intro salta de línea</p>
             </form>
           </div>
-        </div>
       )}
     </div>
   );
