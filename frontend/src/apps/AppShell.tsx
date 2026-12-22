@@ -3,6 +3,7 @@ import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Shield, UserRound }
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
 import { useAuth } from "../auth/AuthContext";
+import { config } from "../config";
 import { ThemeSwitcher, useAppTheme } from "../theming";
 import type { AppId } from "../theming";
 import { APP_FONT_URL, APP_LABEL } from "./fonts";
@@ -157,12 +158,13 @@ export function AppShell({
       )}
       <ThemeSwitcher app={app} theme={theme} onPaletteChange={setPalette} onToggleMode={toggleMode} onReset={reset} />
       {isAuthenticated && userLabel && (
-        <span className="ah-app-shell__user" title={who?.email && who.email !== userLabel ? `${userLabel} · ${who.email}` : `Sesión iniciada como ${userLabel}`}>
+        <span className="ah-app-shell__user" title={config.authMode === "dev" ? "Modo dev: sin login (AUTH_MODE=dev)" : who?.email && who.email !== userLabel ? `${userLabel} · ${who.email}` : `Sesión iniciada como ${userLabel}`}>
           <UserRound size={16} aria-hidden />
           <span className="ah-app-shell__user-name">{userLabel}</span>
         </span>
       )}
-      {isAuthenticated && (
+      {/* En modo dev no hay sesión que cerrar: el usuario es siempre AUTH_DEV_SUB */}
+      {isAuthenticated && config.authMode !== "dev" && (
         <button type="button" className="ah-app-shell__round-btn" onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión">
           <LogOut size={18} aria-hidden />
         </button>

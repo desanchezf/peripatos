@@ -168,4 +168,4 @@
   border-radius: var(--radius-pill);
   background: var(--surface);
 }
-.ah-assistant__tabs .ah-btn { padding-block: 0.375rem; border-radius: var(--radius-pill); }
+.ah-assistant__tabs .ah-btn { padding-block: 0.375rem; border-color: transparent; border-radius: var(--radius-pill); }
