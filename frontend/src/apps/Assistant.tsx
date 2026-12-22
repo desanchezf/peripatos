@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Check, CircleAlert, MessageSquarePlus, Pencil, Search, Send, Sparkles, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent } from "react";
+import { Check, CircleAlert, FileText, ImageIcon, LoaderCircle, MessageSquarePlus, Paperclip, Pencil, Search, Send, Sparkles, Trash2, X } from "lucide-react";
 
 import { apiDelete, apiErrorMessage, apiGet, apiPatch, apiPost } from "../api/client";
 import { APP_ID } from "../app.config";
@@ -18,7 +18,11 @@ import { UsageStats, type Usage } from "./UsageStats";
  * (GET /api/assistant/usage/).
  *
  * Conversaciones: cada una se guarda en el servidor tras cada respuesta (/api/assistant/conversations/, del usuario)
- * y se retoma desde la pestaña «Conversaciones». La abierta se recuerda en la pestaña del navegador (sessionStorage). */
+ * y se retoma desde la pestaña «Conversaciones». La abierta se recuerda en la pestaña del navegador (sessionStorage).
+ *
+ * Adjuntos (clip, pegar o arrastrar): cada fichero se sube a POST /api/assistant/attachments/ (common/attachments.py),
+ * que devuelve su texto (PDF, Word, texto; las imágenes las describe el modelo de visión). Ese texto va en el campo
+ * `context` del mensaje; el fichero no se guarda. Las imágenes se reducen aquí antes de subirlas. */
 
 interface Step {
   tool: string;
@@ -40,9 +44,17 @@ interface Reply {
   not_saved: NotSaved[];
 }
 
+interface AttachmentRef {
+  name: string;
+  kind: string;
+}
+
 interface Message {
   role: "user" | "assistant";
   content: string;
+  /** Texto de los adjuntos del mensaje (va al modelo detrás del mensaje). */
+  context?: string;
+  attachments?: AttachmentRef[];
   steps?: Step[];
   notSaved?: NotSaved[];
   /** Fallo de la petición (p. ej. sin modelo): se muestra, pero no vuelve al modelo en el historial. */
@@ -71,6 +83,76 @@ interface Saved {
   title: string;
   messages: Message[];
   confirms: Confirms;
+}
+
+/** Fichero adjunto al mensaje que se está escribiendo. */
+interface Pending {
+  id: number;
+  name: string;
+  kind: string;
+  state: "loading" | "ready" | "error";
+  text?: string;
+  truncated?: boolean;
+  error?: string;
+}
+
+interface Extracted {
+  name: string;
+  kind: string;
+  text: string;
+  truncated: boolean;
+}
+
+const MAX_FILES = 5;
+const MAX_IMAGE_SIDE = 1600;
+const ACCEPT = "image/*,.pdf,.docx,.txt,.md,.csv,.tsv,.json,.xml,.html,.log,.yaml,.yml";
+
+/** Las fotos del móvil pesan varios MB: se reducen a JPEG de 1600 px como mucho (el modelo de visión no necesita más). */
+async function shrinkImage(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    if (scale === 1 && file.size < 1_500_000) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    return blob ?? file;
+  } catch {
+    return file;
+  }
+}
+
+/** Cabecera y texto de cada adjunto, en el orden en que se añadieron. */
+function contextOf(files: Pending[]): string {
+  return files
+    .map((f) => `[Adjunto «${f.name}»${f.truncated ? " (recortado)" : ""}]\n${f.text}`)
+    .join("\n\n");
+}
+
+function AttachmentChip({ name, kind, state, error, onRemove }: {
+  name: string;
+  kind: string;
+  state?: Pending["state"];
+  error?: string;
+  onRemove?: () => void;
+}) {
+  const Icon = state === "loading" ? LoaderCircle : kind === "image" ? ImageIcon : FileText;
+  return (
+    <span className={`ah-assistant__chip${state === "error" ? " is-error" : ""}`} title={error ?? name}>
+      <Icon size={14} aria-hidden className={state === "loading" ? "ah-assistant__spin" : undefined} />
+      <span className="ah-assistant__chip-name">{name}</span>
+      {state === "loading" && <span className="ah-assistant__chip-note">{kind === "image" ? "Mirando…" : "Leyendo…"}</span>}
+      {state === "error" && <span className="ah-assistant__chip-note">{error}</span>}
+      {onRemove && (
+        <button type="button" className="ah-assistant__chip-remove" aria-label={`Quitar ${name}`} title="Quitar" onClick={onRemove}>
+          <X size={12} aria-hidden />
+        </button>
+      )}
+    </span>
+  );
 }
 
 const STORE = `ah-assistant:${APP_ID}`;
@@ -294,6 +376,10 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
   const [model, setModel] = useState("");
   const [rows, setRows] = useState<Summary[] | null>(null);
   const [query, setQuery] = useState("");
+  const [files, setFiles] = useState<Pending[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
+  const nextFile = useRef(0);
   const end = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   // La conversación al día para lo que termina después de un render (guardar tras la respuesta o la confirmación)
@@ -354,17 +440,65 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
     }
   }
 
+  /** Sube cada fichero y guarda su texto; los que fallan se quedan con el error hasta que se quitan. */
+  function addFiles(list: FileList | File[]) {
+    const room = MAX_FILES - files.length;
+    const picked = Array.from(list).slice(0, Math.max(room, 0));
+    for (const file of picked) {
+      const id = ++nextFile.current;
+      const kind = file.type.startsWith("image/") ? "image" : "file";
+      const name = file.name || `imagen-${id}.png`;
+      setFiles((f) => [...f, { id, name, kind, state: "loading" }]);
+      const update = (patch: Partial<Pending>) => setFiles((f) => f.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+      void (async () => {
+        try {
+          const form = new FormData();
+          form.append("file", await shrinkImage(file), name);
+          const r = await apiPost<Extracted>("/api/assistant/attachments/", form);
+          update({ state: "ready", kind: r.kind, text: r.text, truncated: r.truncated });
+        } catch (err) {
+          update({ state: "error", error: apiErrorMessage(err) });
+        }
+      })();
+    }
+  }
+
+  function onPaste(e: ClipboardEvent<HTMLTextAreaElement>) {
+    const pasted = Array.from(e.clipboardData.files);
+    if (pasted.length) {
+      e.preventDefault();
+      addFiles(pasted);
+    }
+  }
+
+  function onDrop(e: DragEvent<HTMLDivElement>) {
+    e.preventDefault();
+    setDragging(false);
+    if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  }
+
+  const reading = files.some((f) => f.state === "loading");
+  const ready = files.filter((f) => f.state === "ready");
+
   async function send(content: string) {
     content = content.trim();
-    if (!content || busy) return;
-    const history = [...messages, { role: "user" as const, content }];
+    if ((!content && ready.length === 0) || busy || reading) return;
+    const user: Message = { role: "user", content };
+    if (ready.length) {
+      user.context = contextOf(ready);
+      user.attachments = ready.map(({ name, kind }) => ({ name, kind }));
+    }
+    const history = [...messages, user];
     setChat((c) => ({ ...c, messages: history }));
     setText("");
+    setFiles([]);
     setBusy(true);
     let answer: Message;
     try {
       const reply = await apiPost<Reply>("/api/assistant/", {
-        messages: history.filter((m) => !m.failed).map(({ role, content }) => ({ role, content })),
+        messages: history
+          .filter((m) => !m.failed)
+          .map(({ role, content, context, attachments }) => ({ role, content, ...(context ? { context, attachments } : {}) })),
         ...(models.length > 1 && model ? { model } : {}),
       });
       answer = { role: "assistant", content: reply.answer, steps: reply.steps, notSaved: reply.not_saved };
@@ -409,6 +543,7 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
     setTab("chat");
     setChat(EMPTY);
     setText("");
+    setFiles([]);
     input.current?.focus();
   }
 
@@ -520,7 +655,14 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
                   key={i}
                   className={`ah-assistant__msg ah-assistant__msg--${m.role}${m.failed ? " ah-assistant__msg--failed" : ""}`}
                 >
-                  <div className="ah-assistant__text">{m.content}</div>
+                  {m.attachments && m.attachments.length > 0 && (
+                    <div className="ah-assistant__chips">
+                      {m.attachments.map((a, j) => (
+                        <AttachmentChip key={j} name={a.name} kind={a.kind} />
+                      ))}
+                    </div>
+                  )}
+                  {m.content && <div className="ah-assistant__text">{m.content}</div>}
                   {m.steps && m.steps.length > 0 && <Steps steps={m.steps} confirms={confirms} onConfirm={confirm} />}
                   {m.notSaved && m.notSaved.length > 0 && (
                     <div className="ah-assistant__warn" role="alert">
@@ -534,7 +676,52 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
             </div>
 
             <form className="ah-assistant__form" onSubmit={onSubmit}>
-              <div className="ah-assistant__composer">
+              <div
+                className={`ah-assistant__composer${dragging ? " is-dragging" : ""}`}
+                onDragOver={(e) => {
+                  if (e.dataTransfer.types.includes("Files")) {
+                    e.preventDefault();
+                    setDragging(true);
+                  }
+                }}
+                onDragLeave={() => setDragging(false)}
+                onDrop={onDrop}
+              >
+                {files.length > 0 && (
+                  <div className="ah-assistant__chips ah-assistant__chips--pending">
+                    {files.map((f) => (
+                      <AttachmentChip
+                        key={f.id}
+                        name={f.name}
+                        kind={f.kind}
+                        state={f.state}
+                        error={f.error}
+                        onRemove={() => setFiles((list) => list.filter((p) => p.id !== f.id))}
+                      />
+                    ))}
+                  </div>
+                )}
+                <input
+                  ref={picker}
+                  type="file"
+                  multiple
+                  accept={ACCEPT}
+                  hidden
+                  onChange={(e) => {
+                    if (e.target.files) addFiles(e.target.files);
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  type="button"
+                  className="ah-assistant__attach"
+                  aria-label="Adjuntar ficheros"
+                  title="Adjuntar imágenes o documentos (PDF, Word, texto)"
+                  onClick={() => picker.current?.click()}
+                  disabled={busy || files.length >= MAX_FILES}
+                >
+                  <Paperclip size={16} aria-hidden />
+                </button>
                 <textarea
                   ref={input}
                   className="ah-assistant__input"
@@ -542,15 +729,16 @@ export function AssistantPage({ title = "Asistente", subtitle }: { title?: strin
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   onKeyDown={onKeyDown}
+                  onPaste={onPaste}
                   placeholder="Escribe tu pregunta…"
                   aria-label="Mensaje para el asistente"
                   disabled={busy}
                 />
-                <button type="submit" className="ah-assistant__send" aria-label="Enviar" title="Enviar" disabled={busy || !text.trim()}>
+                <button type="submit" className="ah-assistant__send" aria-label="Enviar" title="Enviar" disabled={busy || reading || (!text.trim() && ready.length === 0)}>
                   <Send size={16} aria-hidden />
                 </button>
               </div>
-              <p className="ah-assistant__hint">Intro envía · Mayús+Intro salta de línea</p>
+              <p className="ah-assistant__hint">Intro envía · Mayús+Intro salta de línea · Adjunta imágenes, PDF o Word con el clip, pegando o arrastrando</p>
             </form>
           </div>
       )}

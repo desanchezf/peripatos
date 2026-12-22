@@ -25,6 +25,7 @@ dependencies = [
     "django-celery-beat==2.8.1",
     # Importación de los JSON de apps-hub sin cargarlos en memoria.
     "ijson>=3.3.0",
+    "pypdf>=6.0",
 ]
 
 [dependency-groups]

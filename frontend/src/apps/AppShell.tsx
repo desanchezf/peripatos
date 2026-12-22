@@ -10,6 +10,7 @@ import { APP_FONT_URL, APP_LABEL } from "./fonts";
 import "../theme/typography.css";
 import "./AppShell.css";
 import "../theme/identity.css";
+import { ProjectSwitcher } from "./ProjectSwitcher";
 import { useGoogleFont } from "./useGoogleFont";
 
 /* Fichero del design system común (design-system/frontend/apps/AppShell.tsx): lo copia design-system/sync.py. */
@@ -151,6 +152,7 @@ export function AppShell({
   const actions = (
     <div className="ah-app-shell__actions">
       {extraActions}
+      <ProjectSwitcher />
       {adminUrl && isAuthenticated && (
         <a className="ah-app-shell__round-btn" href={adminUrl} aria-label="Administración (Django)" title="Administración (Django)">
           <Shield size={18} aria-hidden />

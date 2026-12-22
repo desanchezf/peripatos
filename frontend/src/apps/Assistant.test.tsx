@@ -51,7 +51,7 @@ let calls: { url: string; method: string; body: unknown }[] = [];
 let saved: typeof SAVED = [];
 
 function respond(url: string, init?: RequestInit) {
-  const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+  const body = init?.body && !(init.body instanceof FormData) ? JSON.parse(String(init.body)) : undefined;
   const method = init?.method ?? "GET";
   calls.push({ url, method, body });
   let data: unknown = { suggestions: ["¿Qué tengo?"] };
@@ -67,6 +67,10 @@ function respond(url: string, init?: RequestInit) {
   if (url.startsWith("/api/assistant/usage/")) data = USAGE;
   if (init?.method === "POST" && url === "/api/assistant/") data = REPLY;
   if (url === "/api/assistant/confirm/") data = { deleted: 1 };
+  if (url === "/api/assistant/attachments/") {
+    const file = (init!.body as FormData).get("file") as File;
+    data = { name: file.name, kind: "pdf", text: "Total 42,50 €", truncated: false };
+  }
   return Promise.resolve(new Response(JSON.stringify(data)));
 }
 
@@ -157,5 +161,19 @@ describe("AssistantPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "7 días" }));
     await screen.findByLabelText("Peticiones");
     expect(calls.some((c) => c.url === "/api/assistant/usage/?days=7")).toBe(true);
+  });
+
+  it("adjunta un fichero: su texto va en el contexto del mensaje y se ve el nombre", async () => {
+    const { container } = render(<AssistantPage />);
+    const picker = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(picker, { target: { files: [new File(["%PDF"], "factura.pdf", { type: "application/pdf" })] } });
+    const send = screen.getByRole("button", { name: "Enviar" });
+    await waitFor(() => expect(send).not.toBeDisabled());
+    fireEvent.click(send);
+    await screen.findByText(REPLY.answer);
+    const chat = calls.find((c) => c.method === "POST" && c.url === "/api/assistant/")!;
+    const sent = (chat.body as { messages: { content: string; context?: string; attachments?: { name: string }[] }[] }).messages;
+    expect(sent[0]).toEqual({ role: "user", content: "", context: "[Adjunto «factura.pdf»]\nTotal 42,50 €", attachments: [{ name: "factura.pdf", kind: "pdf" }] });
+    expect(screen.getByText("factura.pdf")).toBeInTheDocument();
   });
 });
