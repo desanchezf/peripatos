@@ -17,7 +17,7 @@ eggs/
 lib/
 lib64/
 # lib/ es de Python (virtualenvs): la del frontend sí se versiona
-!frontend/src/lib/
+!frontend/**/lib/
 parts/
 sdist/
 var/
