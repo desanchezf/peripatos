@@ -1,4 +1,4 @@
-import { ApiError } from '../api/client'
+import { ApiError } from '../api'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
