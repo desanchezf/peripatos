@@ -1,0 +1,39 @@
+/* Fichero del design system común (design-system/frontend/apps/NotificationsPage.css): lo copia sync.py.
+ * Lista a la izquierda y detalle a la derecha; en pantallas estrechas, uno debajo del otro. */
+.ah-notif__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.ah-notif__search { flex: 1 1 220px; min-height: 2.5rem; padding: 0 0.875rem; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: inherit; }
+.ah-notif__search:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.ah-notif__check { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ah-notif__count { min-width: 1.5rem; padding: 0 0.4rem; border-radius: var(--radius-pill); background: var(--primary-soft); color: var(--primary); font-size: var(--fs-sm); text-align: center; }
+.ah-notif { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .ah-notif { grid-template-columns: minmax(0, 1fr); } }
+.ah-notif__list-card { display: flex; flex-direction: column; gap: 0.5rem; }
+.ah-notif__detail-card { position: sticky; top: 1rem; }
+.ah-notif__list { display: flex; flex-direction: column; gap: 0.25rem; margin: 0; padding: 0; list-style: none; max-height: 70vh; overflow: auto; }
+.ah-notif__item { display: flex; width: 100%; gap: 0.75rem; align-items: center; padding: 0.625rem 0.75rem; border: 1px solid transparent; border-radius: calc(var(--radius-card) * 0.5); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ah-notif__item:hover { background: var(--surface-2); }
+.ah-notif__item:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ah-notif__item.is-selected { border-color: var(--line-strong); background: var(--surface-2); }
+.ah-notif__item-body { display: flex; flex: 1; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.ah-notif__item-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ah-notif__item.is-unread .ah-notif__item-title { font-weight: 600; }
+.ah-notif__dot { flex: none; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--primary); }
+.ah-notif__level { flex: none; display: grid; place-items: center; padding: 0.4rem; border-radius: var(--radius-pill); }
+.ah-notif__level--info { color: var(--primary); background: var(--primary-soft); }
+.ah-notif__level--success { color: var(--positive); background: var(--positive-soft); }
+.ah-notif__level--warn { color: var(--warning); background: var(--warning-soft); }
+.ah-notif__level--error { color: var(--negative); background: var(--negative-soft); }
+.ah-notif__muted { margin: 0; font-size: var(--fs-sm); color: var(--ink-muted); }
+.ah-notif__error { margin: 0 0 0.75rem; color: var(--negative); }
+.ah-notif__more { align-self: center; }
+.ah-notif__detail { display: flex; flex-direction: column; gap: 0.875rem; }
+.ah-notif__detail-head { display: flex; gap: 0.75rem; align-items: flex-start; }
+.ah-notif__detail-head h2 { margin: 0 0 0.125rem; font-size: var(--fs-lg, 1.125rem); }
+.ah-notif__message { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; line-height: 1.5; }
+.ah-notif__link { align-self: flex-start; color: var(--primary); }
+.ah-notif__data summary { cursor: pointer; color: var(--ink-muted); font-size: var(--fs-sm); }
+.ah-notif__data dl { display: grid; gap: 0.375rem; margin: 0.5rem 0 0; }
+.ah-notif__data dl > div { display: grid; grid-template-columns: minmax(6rem, max-content) minmax(0, 1fr); gap: 0.75rem; }
+.ah-notif__data dt { color: var(--ink-muted); font-size: var(--fs-sm); }
+.ah-notif__data dd { margin: 0; word-break: break-word; }
+.ah-notif__data pre { margin: 0; white-space: pre-wrap; font-size: var(--fs-sm); }
