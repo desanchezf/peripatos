@@ -202,3 +202,13 @@
 .pt-head-actions { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
 .nt-empty .nt-btn { text-decoration: none; }
 .nt-field-wrap:has(> select) { position: relative; }
+
+/* Alta de lecturas (manage/MaterialUpload.tsx): una tarjeta por fichero cargado */
+.pt-upload-drop { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; padding: var(--space-8, 48px) var(--space-4); border: 1.5px dashed var(--line-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); font: inherit; text-align: center; cursor: pointer; }
+.pt-upload-drop:hover, .pt-upload.is-dragging .pt-upload-drop { border-color: var(--nt-accent); background: var(--surface-sunken); }
+.pt-upload.is-dragging .pt-upload-list { outline: 1.5px dashed var(--nt-accent); outline-offset: 6px; border-radius: var(--radius-md); }
+.pt-upload-list { display: flex; flex-direction: column; gap: var(--space-3); }
+.pt-upload-list .nt-card-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pt-upload-card-actions { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; }
+.pt-upload-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-2); }
+.pt-upload-saved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--fs-sm); }

@@ -18,6 +18,7 @@ const DashboardPage = lazy(() => import("./apps/peripatos/dashboard/DashboardPag
 const ReadingsPage = lazy(() => import("./apps/peripatos/readings/ReadingsPage"));
 const ReaderPage = lazy(() => import("./apps/peripatos/readings/ReaderPage"));
 const MaterialEditor = lazy(() => import("./apps/peripatos/manage/MaterialEditor"));
+const MaterialUpload = lazy(() => import("./apps/peripatos/manage/MaterialUpload"));
 const QuizzesPage = lazy(() => import("./apps/peripatos/quizzes/QuizzesPage"));
 const QuizPage = lazy(() => import("./apps/peripatos/quizzes/QuizPage"));
 const QuizEditor = lazy(() => import("./apps/peripatos/manage/QuizEditor"));
@@ -48,7 +49,7 @@ export default function App() {
           <Route path="asistente" element={<AssistantPage />} />
           <Route path="avisos" element={<div className="nt-page nt-page-wide"><AlertsPage subtitle="Lecturas paradas, cuestionarios por repetir y formaciones con fecha." /></div>} />
           <Route path="readings" element={<Page view={<ReadingsPage />} />} />
-          <Route path="readings/new" element={<Page view={<MaterialEditor />} />} />
+          <Route path="readings/new" element={<Page view={<MaterialUpload />} />} />
           <Route path="readings/:id" element={<Page view={<ReaderPage />} />} />
           <Route path="readings/:id/edit" element={<Page view={<MaterialEditor />} />} />
           <Route path="quizzes" element={<Page view={<QuizzesPage />} />} />
