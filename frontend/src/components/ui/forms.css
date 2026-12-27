@@ -31,7 +31,7 @@
   font-variant-numeric: tabular-nums;
   padding: 8px 10px;
 }
-/* Contraseña: el punto de algunas fuentes de app (Urbanist…) es diminuto; con la del sistema, del mismo tamaño en
+/* Contraseña: el punto de algunas fuentes de app (Plus Jakarta Sans…) es diminuto; con la del sistema, del mismo tamaño en
    todas. El placeholder sigue con la de la app. */
 .ah-field__control input[type="password"]:not(:placeholder-shown) {
   font-family: var(--font-system);

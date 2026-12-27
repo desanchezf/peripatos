@@ -1,8 +1,8 @@
 /**
  * Fuentes del estilo común (design-system/frontend/theme/fonts.ts, lo copia sync.py desde tokens.json → fonts):
- * Urbanist para títulos y texto, JetBrains Mono para cifras y etiquetas. Las mismas en todas las apps y en el admin.
+ * Plus Jakarta Sans para títulos y texto, JetBrains Mono para cifras y etiquetas. Las mismas en todas las apps y en el admin.
  */
-export const SHARED_FONT_URL = "https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap";
+export const SHARED_FONT_URL = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap";
 
 /** La portada editorial usa la misma tipografía que el resto. */
 export const EDITORIAL_FONT_URL = SHARED_FONT_URL;
