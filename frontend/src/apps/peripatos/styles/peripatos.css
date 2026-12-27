@@ -53,6 +53,10 @@
 
 /* --- Lector --- */
 .pt-reader { height: 100%; display: flex; flex-direction: column; min-height: 0; }
+/* Separado de la barra superior y del menú izquierdo: el lector va en un marco propio con aire alrededor */
+.ah-app-shell__main > .pt-reader { box-sizing: border-box; padding: var(--space-5, 20px) var(--space-4) var(--space-4) var(--space-6); }
+.ah-app-shell__main > .pt-reader > .pt-reader-bar { border: 1px solid var(--line); border-radius: var(--radius-md) var(--radius-md) 0 0; }
+.ah-app-shell__main > .pt-reader > .pt-reader-body { border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius-md) var(--radius-md); overflow: hidden; }
 .pt-reader-bar { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-2) var(--space-3); background: var(--surface); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .pt-reader-title { flex: 1 1 160px; min-width: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 600; }
 .pt-reader-place { max-width: 200px; font-size: var(--fs-sm); text-align: center; }
@@ -170,6 +174,7 @@
   .nt-mobilebar { display: flex; align-items: center; gap: var(--space-2); height: var(--topbar-height); padding: 0 var(--space-2); background: var(--surface); border-bottom: 1px solid var(--line); }
   .nt-mobilebar .nt-ws-brand { padding: 0; }
   .nt-page { padding: var(--space-4) var(--space-4) var(--space-12); }
+  .ah-app-shell__main > .pt-reader { padding: var(--space-3) var(--space-2) var(--space-2); }
   .pt-reader-place, .pt-reader-percent { display: none; }
   .pt-reader-panel { position: absolute; inset: 0 0 0 auto; z-index: 5; width: min(340px, 100%); box-shadow: var(--shadow-lg); }
 }
