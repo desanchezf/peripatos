@@ -11,6 +11,34 @@ interface NavItem {
   subitems?: NavItem[]
 }
 
+/** El EPUB va en un iframe con su propio documento: hay que llevarle el tema. Sin `color-scheme` igual al de la
+ *  página, el navegador pinta un fondo blanco opaco detrás del iframe en modo oscuro (y el texto, claro, no se lee).
+ *  En oscuro, además, los colores propios del libro (títulos en granate, etc.) pasan a los del tema. */
+function themeCss(mode: string): string {
+  const ink = cssVar('--ink')
+  const base = `:root { color-scheme: ${mode}; }
+html, body { background: transparent !important; color: ${ink} !important; }`
+  if (mode !== 'dark') return base
+  return `${base}
+body * { color: inherit !important; background-color: transparent !important; border-color: ${cssVar('--line')} !important; }
+a, a * { color: ${cssVar('--nt-accent') || cssVar('--accent')} !important; }`
+}
+
+interface EpubContents {
+  document: Document
+}
+
+function applyTheme(contents: EpubContents, mode: string) {
+  const doc = contents.document
+  let style = doc.getElementById('pt-theme')
+  if (!style) {
+    style = doc.createElement('style')
+    style.id = 'pt-theme'
+    doc.head.append(style)
+  }
+  style.textContent = themeCss(mode)
+}
+
 const flatten = (items: NavItem[], depth = 0): TocItem[] =>
   items.flatMap((item) => [{ label: item.label.trim(), location: item.href, depth }, ...flatten(item.subitems ?? [], depth + 1)])
 
@@ -21,6 +49,7 @@ export default function EpubView({ url, initial, onPlace, onToc, ref }: ViewerPr
   const callbacks = useRef({ onPlace, onToc, initial })
   const [failed, setFailed] = useState(false)
   const { mode } = useTheme()
+  const modeRef = useRef(mode)
 
   useEffect(() => {
     callbacks.current = { onPlace, onToc, initial: callbacks.current.initial }
@@ -48,11 +77,8 @@ export default function EpubView({ url, initial, onPlace, onToc, ref }: ViewerPr
       state.book = book
       const view = book.renderTo(element, { width: '100%', height: '100%', flow: 'paginated', spread: 'none' })
       rendition.current = view
-      const applyTheme = () => {
-        view.themes.override('color', cssVar('--ink'))
-        view.themes.override('background', 'transparent')
-      }
-      applyTheme()
+      // Cada capítulo que se carga recibe el tema vigente
+      view.hooks.content.register((contents: EpubContents) => applyTheme(contents, modeRef.current))
       view.on('selected', (_cfi: string, contents: { window: Window }) => {
         selected.current = contents.window.getSelection()?.toString().trim() ?? ''
       })
@@ -99,7 +125,9 @@ export default function EpubView({ url, initial, onPlace, onToc, ref }: ViewerPr
   }, [url])
 
   useEffect(() => {
-    rendition.current?.themes.override('color', cssVar('--ink'))
+    modeRef.current = mode
+    const contents = (rendition.current?.getContents() ?? []) as unknown as EpubContents[]
+    contents.forEach((item) => applyTheme(item, mode))
   }, [mode])
 
   if (failed) return <p className="pt-loading nt-muted" role="alert">No se pudo abrir el EPUB.</p>
