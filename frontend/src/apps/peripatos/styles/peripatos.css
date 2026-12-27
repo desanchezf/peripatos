@@ -212,3 +212,24 @@
 .pt-upload-card-actions { display: inline-flex; align-items: center; gap: var(--space-1); flex: none; }
 .pt-upload-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-3); padding-top: var(--space-2); }
 .pt-upload-saved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); margin: 0 0 var(--space-3); color: var(--ink-muted); font-size: var(--fs-sm); }
+
+/* Lecturas (readings/ReadingsPage.tsx): tarjetas con miniatura en 4 columnas y buscador */
+.pt-books-search { display: flex; align-items: center; gap: var(--space-3); max-width: 420px; }
+.pt-books-search .nt-field { flex: 1; }
+.pt-books-group { display: flex; flex-direction: column; gap: var(--space-3); }
+.pt-books-heading { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 600; }
+.pt-books { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); }
+@media (max-width: 1200px) { .pt-books { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 860px) { .pt-books { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) { .pt-books { grid-template-columns: minmax(0, 1fr); } }
+.pt-book { display: flex; height: 100%; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); text-decoration: none; transition: border-color 120ms, transform 120ms; }
+.pt-book:hover, .pt-book:focus-visible { border-color: var(--nt-accent); transform: translateY(-1px); outline: none; }
+.pt-book-cover { flex: none; width: 84px; aspect-ratio: 2 / 3; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-sunken); border: 1px solid var(--line); }
+.pt-book-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pt-book-cover-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); height: 100%; color: var(--ink-muted); font-size: var(--fs-xs); }
+.pt-book-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; flex: 1; }
+.pt-book-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.pt-book-meta { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.pt-book-progress { display: flex; align-items: center; gap: var(--space-2); margin-top: auto; font-size: var(--fs-xs); }
+.pt-book-progress .nt-progress { margin-top: 0; flex: 1; min-width: 0; }
+.pt-book-progress > span { flex: none; white-space: nowrap; }

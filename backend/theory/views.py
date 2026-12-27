@@ -5,6 +5,7 @@ from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from .covers import cover_path
 from .models import Bookmark, Material, Note, ReadingProgress
 from .serializers import BookmarkSerializer, MaterialSerializer, NoteSerializer, ProgressUpdateSerializer
 
@@ -25,6 +26,17 @@ class MaterialViewSet(viewsets.ReadOnlyModelViewSet):
         if not material.file:
             return Response({"detail": "Este material no tiene fichero."}, status=404)
         return FileResponse(material.file.open("rb"), content_type=CONTENT_TYPES.get(material.format))
+
+    @action(detail=True)
+    def cover(self, request, pk=None):
+        material = self.get_object()
+        name = cover_path(material)
+        if name is None:
+            return Response({"detail": "Este material no tiene miniatura."}, status=404)
+        response = FileResponse(material.file.storage.open(name, "rb"), content_type="image/jpeg")
+        # El nombre cambia si cambia el fichero (cover_url lleva la versión): se puede guardar en caché
+        response["Cache-Control"] = "private, max-age=604800"
+        return response
 
     @action(detail=True, methods=["patch"])
     def progress(self, request, pk=None):

@@ -18,6 +18,8 @@ export interface Material {
   kind_label: string
   format: 'pdf' | 'epub' | 'text'
   file_url: string | null
+  /** Miniatura (primera página del PDF o portada del EPUB); null si no hay fichero */
+  cover_url?: string | null
   source_url: string
   content: string
   progress: Progress

@@ -5,6 +5,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 
 from peripatos.editing import StaffEditViewSet
 
+from .covers import delete_covers
 from .models import Material
 
 MAX_MATERIAL_SIZE = 100 * 1024 * 1024
@@ -50,6 +51,7 @@ class MaterialEditViewSet(StaffEditViewSet):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def perform_destroy(self, instance):
+        delete_covers(instance)
         if instance.file:
             instance.file.delete(save=False)
         instance.delete()

@@ -26,6 +26,8 @@ dependencies = [
     # Importación de los JSON de apps-hub sin cargarlos en memoria.
     "ijson>=3.3.0",
     "pypdf>=6.0",
+    "pypdfium2>=5.16.1",
+    "pillow>=13.0.0",
 ]
 
 [dependency-groups]
