@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { setAccessToken } from "../auth/oidc";
-import { ApiError, apiFetch, UNAUTHORIZED_EVENT } from "./client";
+import { ApiError, apiErrorMessage, apiFetch, UNAUTHORIZED_EVENT } from "./client";
 
 function mockFetch(status: number, body: unknown) {
   const fn = vi.fn().mockResolvedValue(new Response(body === undefined ? null : JSON.stringify(body), { status }));
@@ -30,5 +30,18 @@ describe("apiFetch", () => {
     await expect(apiFetch("/api/me/")).rejects.toBeInstanceOf(ApiError);
     expect(listener).toHaveBeenCalledOnce();
     window.removeEventListener(UNAUTHORIZED_EVENT, listener);
+  });
+
+  it("un error del proxy en HTML (413) se explica, sin romper al leer JSON", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("<html><head><title>413</title></head></html>", { status: 413 })));
+    const error = await apiFetch("/api/x/", { method: "POST" }).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(apiErrorMessage(error)).toBe("El fichero es demasiado grande para el servidor.");
+  });
+
+  it("los errores de la API siguen mostrando su detalle", async () => {
+    mockFetch(400, { detail: "No vale" });
+    const error = await apiFetch("/api/x/").catch((err: unknown) => err);
+    expect(apiErrorMessage(error)).toBe("No vale");
   });
 });

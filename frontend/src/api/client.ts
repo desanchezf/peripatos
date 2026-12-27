@@ -27,8 +27,15 @@ export function apiErrorMessage(error: unknown): string {
     });
     if (parts.length) return parts.join(" · ");
   }
-  return `Error ${error.status}`;
+  return STATUS_MESSAGES[error.status] ?? `Error ${error.status}`;
 }
+
+/** Errores que no vienen de la API sino del proxy (nginx), con una página HTML en vez de JSON. */
+const STATUS_MESSAGES: Record<number, string> = {
+  413: "El fichero es demasiado grande para el servidor.",
+  502: "El servidor no responde. Prueba de nuevo en un momento.",
+  504: "El servidor ha tardado demasiado en responder.",
+};
 
 export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getAccessToken();
@@ -43,10 +50,19 @@ export async function apiFetch<T = unknown>(path: string, init: RequestInit = {}
   if (response.status === 204) return undefined as T;
 
   const text = await response.text();
-  const data = text ? JSON.parse(text) : undefined;
+  // Un error del proxy llega como HTML: sin datos, apiErrorMessage explica el código
+  const data = response.ok ? (text ? JSON.parse(text) : undefined) : parseOrNothing(text);
   if (response.status === 401) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
   if (!response.ok) throw new ApiError(response.status, data);
   return data as T;
+}
+
+function parseOrNothing(text: string): unknown {
+  try {
+    return text ? JSON.parse(text) : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 function asBody(body: unknown): BodyInit | undefined {

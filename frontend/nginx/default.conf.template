@@ -3,7 +3,8 @@ server {
     listen 8080;
     server_name _;
     root /usr/share/nginx/html;
-    client_max_body_size 32m;
+    # Tamaño máximo de una petición (subidas): MAX_BODY_SIZE, 32m por defecto (Dockerfile)
+    client_max_body_size ${MAX_BODY_SIZE};
 
     location ~ ^/(api|admin|static|media|oidc)/ {
         proxy_pass ${BACKEND_URL};

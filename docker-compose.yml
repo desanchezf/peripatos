@@ -73,6 +73,8 @@ services:
         required: false
     environment:
       BACKEND_URL: http://backend:8000
+      # Lecturas de hasta 100 MB (theory/editing.py) más el resto del formulario
+      MAX_BODY_SIZE: 110m
     ports: ["127.0.0.1:${FRONTEND_PORT:-5179}:8080"]
     depends_on: [backend]
 

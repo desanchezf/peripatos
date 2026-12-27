@@ -8,7 +8,7 @@ RUN npm run build
 
 # nginx sin root, escuchando en 8080
 FROM nginxinc/nginx-unprivileged:1.27-alpine
-ENV BACKEND_URL=http://backend:8000 AUTH_MODE=oidc
+ENV BACKEND_URL=http://backend:8000 AUTH_MODE=oidc MAX_BODY_SIZE=32m
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --chmod=755 nginx/40-runtime-config.sh /docker-entrypoint.d/40-runtime-config.sh
 COPY --from=build /app/dist /usr/share/nginx/html
