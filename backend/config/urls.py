@@ -33,6 +33,7 @@ urlpatterns = [
     path("api/quizzes/", include("quizzes.urls")),
     path("api/labs/", include("labs.urls")),
     path("api/roadmap/", include("roadmap.urls")),
+    path("api/generation/", include("generation.urls")),
     path("api/", include("peripatos.urls")),
 ]
 

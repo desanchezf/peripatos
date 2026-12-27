@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "labs",
     "roadmap",
     "dashboard",
+    "generation",
 ]
 
 MIDDLEWARE = [

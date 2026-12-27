@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
-from labs.models import Lab
 from peripatos.testing import hub_user
 from quizzes.models import Attempt, Choice, Question, Quiz
 from roadmap.models import Training, TrainingStep
@@ -53,15 +52,13 @@ class DashboardApiTests(APITestCase):
         self.assertEqual(data["pending_quizzes"], [])
         self.assertEqual(data["metrics"]["average_score"], 25)
 
-    def test_overdue_training_and_due_lab_raise_notices(self):
+    def test_overdue_training_raises_a_notice(self):
         yesterday = timezone.localdate() - timedelta(days=1)
         training = Training.objects.create(title="Backend", target_date=yesterday)
         TrainingStep.objects.create(training=training, material=Material.objects.create(title="L"))
-        Lab.objects.create(title="Lab", due_date=timezone.localdate() + timedelta(days=2))
-        Lab.objects.create(title="Lejano", due_date=timezone.localdate() + timedelta(days=60))
         links = [notice["link"] for notice in self.get()["notices"]]
         self.assertIn(f"/roadmap/{training.id}", links)
-        self.assertEqual(len(links), 2)
+        self.assertEqual(len(links), 1)
 
     def test_dismissal_only_affects_the_user(self):
         notice = Notice.objects.create(title="Hola")

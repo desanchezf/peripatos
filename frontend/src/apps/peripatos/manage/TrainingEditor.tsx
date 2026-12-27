@@ -31,7 +31,7 @@ export default function TrainingEditor() {
   const { id } = useParams()
   const catalog = useCatalog()
   const editor = useEditor<TrainingForm>({
-    endpoint: '/api/roadmap/manage/trainings/', id, empty: EMPTY, invalidate: ['trainings', 'dashboard', 'paths'],
+    endpoint: '/api/roadmap/manage/trainings/', id, empty: EMPTY, invalidate: ['trainings', 'dashboard'],
     done: (saved) => (saved ? `/peripatos/roadmap/${saved.id}` : '/peripatos/roadmap'),
   })
   const [draft, setForm] = useState<TrainingForm | null>(null)

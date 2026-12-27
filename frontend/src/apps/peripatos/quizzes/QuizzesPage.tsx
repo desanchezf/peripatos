@@ -36,10 +36,11 @@ export default function QuizzesPage() {
             ))}
           </div>
         )}
+        {data.length > 0 && <StaffLink to="/peripatos/quizzes/generate" icon="spark" variant="secondary">Generar con IA</StaffLink>}
         {data.length > 0 && <StaffLink to="/peripatos/quizzes/new">Nuevo cuestionario</StaffLink>}
         </div>
       </header>
-      {data.length === 0 && <EmptyState icon="task" title="Aún no hay cuestionarios" create={{ to: '/peripatos/quizzes/new', label: 'Nuevo cuestionario' }} />}
+      {data.length === 0 && <EmptyState icon="task" title="Aún no hay cuestionarios" create={{ to: '/peripatos/quizzes/new', label: 'Nuevo cuestionario' }} generate="/peripatos/quizzes/generate" />}
       {groups.map(([id, topic]) => (
         <Card key={id ?? 'none'} title={topic.name} icon="task" padding={false} actions={<span className="nt-nav-count">{topic.quizzes.length}</span>}>
           {topic.description && <p className="pt-card-note nt-muted">{topic.description}</p>}

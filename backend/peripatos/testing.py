@@ -12,10 +12,9 @@ class TemporaryPrivateStorage:
         self.addCleanup(directory.cleanup)
         # location y base_location son cached_property: basta con sustituir la caché. Se cambian la instancia
         # actual y la que guardó cada FileField al cargarse (si un test reinicia `storages`, ya no son la misma).
-        from labs.models import Submission
         from theory.models import Material
 
-        instances = {id(s): s for s in (private_storage(), Material.file.field.storage, Submission.file.field.storage)}
+        instances = {id(s): s for s in (private_storage(), Material.file.field.storage)}
         for storage in instances.values():
             previous = {"base_location": storage.base_location, "location": storage.location}
             self.addCleanup(storage.__dict__.update, previous)

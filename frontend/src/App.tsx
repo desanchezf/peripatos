@@ -25,9 +25,7 @@ const LabPage = lazy(() => import("./apps/peripatos/labs/LabPage"));
 const LabEditor = lazy(() => import("./apps/peripatos/manage/LabEditor"));
 const RoadmapPage = lazy(() => import("./apps/peripatos/roadmap/RoadmapPage"));
 const TrainingEditor = lazy(() => import("./apps/peripatos/manage/TrainingEditor"));
-const PathsPage = lazy(() => import("./apps/peripatos/paths/PathsPage"));
-const PathPage = lazy(() => import("./apps/peripatos/paths/PathPage"));
-const PathEditor = lazy(() => import("./apps/peripatos/manage/PathEditor"));
+const GeneratePage = lazy(() => import("./apps/peripatos/manage/GeneratePage"));
 const NoticesPage = lazy(() => import("./apps/peripatos/manage/NoticesPage"));
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
@@ -52,20 +50,19 @@ export default function App() {
           <Route path="readings/:id" element={<Page view={<ReaderPage />} />} />
           <Route path="readings/:id/edit" element={<Page view={<MaterialEditor />} />} />
           <Route path="quizzes" element={<Page view={<QuizzesPage />} />} />
+          <Route path="quizzes/generate" element={<Page view={<GeneratePage kind="quiz" />} />} />
           <Route path="quizzes/new" element={<Page view={<QuizEditor />} />} />
           <Route path="quizzes/:id" element={<Page view={<QuizPage />} />} />
           <Route path="quizzes/:id/edit" element={<Page view={<QuizEditor />} />} />
           <Route path="labs" element={<Page view={<LabsPage />} />} />
+          <Route path="labs/generate" element={<Page view={<GeneratePage kind="lab" />} />} />
           <Route path="labs/new" element={<Page view={<LabEditor />} />} />
           <Route path="labs/:id" element={<Page view={<LabPage />} />} />
           <Route path="labs/:id/edit" element={<Page view={<LabEditor />} />} />
+          <Route path="roadmap/generate" element={<Page view={<GeneratePage kind="training" />} />} />
           <Route path="roadmap/new" element={<Page view={<TrainingEditor />} />} />
           <Route path="roadmap/:id?" element={<Page view={<RoadmapPage />} />} />
           <Route path="roadmap/:id/edit" element={<Page view={<TrainingEditor />} />} />
-          <Route path="paths" element={<Page view={<PathsPage />} />} />
-          <Route path="paths/new" element={<Page view={<PathEditor />} />} />
-          <Route path="paths/:id" element={<Page view={<PathPage />} />} />
-          <Route path="paths/:id/edit" element={<Page view={<PathEditor />} />} />
           <Route path="notices" element={<Page view={<NoticesPage />} />} />
           <Route path="*" element={<NotFound />} />
         </Route>

@@ -3,15 +3,10 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import type { Lab } from '../types'
 import { Badge, Card, EmptyState, Loading } from '../ui'
-import { formatDay } from '../lib/format'
 import { StaffLink } from '../manage/kit'
 
 export function LabStatus({ lab }: { lab: Lab }) {
-  const latest = lab.submissions[0]
-  if (!latest) return <Badge>Sin entregar</Badge>
-  return latest.status === 'reviewed'
-    ? <Badge tone="success" icon="check">{latest.status_label}</Badge>
-    : <Badge tone="secondary" icon="upload">{latest.status_label}</Badge>
+  return lab.done ? <Badge tone="success" icon="check">Hecho</Badge> : <Badge>Pendiente</Badge>
 }
 
 export default function LabsPage() {
@@ -23,12 +18,15 @@ export default function LabsPage() {
       <header className="nt-page-head">
         <div>
           <h1 className="t-title-1">Laboratorios</h1>
-          <p className="nt-muted">Lee el enunciado y la teoría, y sube tu solución.</p>
+          <p className="nt-muted">Descarga el enunciado, hazlo en tu ordenador y márcalo como hecho.</p>
         </div>
-        {data.length > 0 && <StaffLink to="/peripatos/labs/new">Nuevo laboratorio</StaffLink>}
+        <div className="nt-toolbar">
+          {data.length > 0 && <StaffLink to="/peripatos/labs/generate" icon="spark" variant="secondary">Generar con IA</StaffLink>}
+          {data.length > 0 && <StaffLink to="/peripatos/labs/new">Nuevo laboratorio</StaffLink>}
+        </div>
       </header>
       {data.length === 0
-        ? <EmptyState icon="flask" title="Aún no hay laboratorios" create={{ to: '/peripatos/labs/new', label: 'Nuevo laboratorio' }} />
+        ? <EmptyState icon="flask" title="Aún no hay laboratorios" create={{ to: '/peripatos/labs/new', label: 'Nuevo laboratorio' }} generate="/peripatos/labs/generate" />
         : (
           <Card padding={false}>
             <ul className="pt-list">
@@ -36,7 +34,6 @@ export default function LabsPage() {
                 <li key={lab.id}>
                   <Link className="pt-row pt-row-link" to={`/peripatos/labs/${lab.id}`}>
                     <span className="nt-grow nt-ellipsis">{lab.title}</span>
-                    {lab.due_date && <span className="pt-row-meta nt-muted">Hasta el {formatDay(lab.due_date)}</span>}
                     <LabStatus lab={lab} />
                   </Link>
                 </li>

@@ -1,4 +1,4 @@
-from labs.models import Submission
+from labs.models import LabCompletion
 from quizzes.models import Attempt
 from theory.models import ReadingProgress
 
@@ -13,7 +13,7 @@ def build_roadmaps(user):
         )
     )
     attempted = set(Attempt.objects.filter(owner_sub=user.sub).values_list("quiz_id", flat=True))
-    submitted = set(Submission.objects.filter(owner_sub=user.sub).values_list("lab_id", flat=True))
+    completed = set(LabCompletion.objects.filter(owner_sub=user.sub).values_list("lab_id", flat=True))
 
     roadmaps = []
     trainings = Training.objects.prefetch_related("steps__material", "steps__quiz", "steps__lab")
@@ -39,7 +39,7 @@ def build_roadmaps(user):
                     "type": "lab",
                     "item_id": step.lab_id,
                     "title": step.lab.title,
-                    "done": step.lab_id in submitted,
+                    "done": step.lab_id in completed,
                 }
             steps.append({"id": step.id, **item})
 

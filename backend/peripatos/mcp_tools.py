@@ -9,9 +9,8 @@ import re
 from django.db.models import Q
 
 from common import mcp
-from labs.models import Submission
+from labs.models import LabCompletion
 from quizzes.models import Attempt
-from roadmap.models import PathEnrollment
 from theory import text
 from theory.models import Material, ReadingProgress
 from theory.views import BookmarkViewSet, NoteViewSet
@@ -169,12 +168,11 @@ def leer_material(
     return f"{header}\n\n{clipped}{more}"
 
 
-@mcp.tool("mi_progreso", "Lecturas, cuestionarios, laboratorios y trayectorias del usuario")
+@mcp.tool("mi_progreso", "Lecturas, cuestionarios y laboratorios del usuario")
 def mi_progreso(user) -> dict:
     reading = ReadingProgress.objects.filter(owner_sub=user.sub).select_related("material").order_by("-updated_at")
     attempts = Attempt.objects.filter(owner_sub=user.sub).select_related("quiz")
-    submissions = Submission.objects.filter(owner_sub=user.sub).select_related("lab").order_by("-submitted_at")
-    paths = PathEnrollment.objects.filter(owner_sub=user.sub).select_related("path")
+    labs = LabCompletion.objects.filter(owner_sub=user.sub).select_related("lab")
     return {
         "lecturas": [
             {"material": r.material.title, "leido": f"{r.percent:g} %", "terminado": r.finished_at is not None}
@@ -184,6 +182,5 @@ def mi_progreso(user) -> dict:
             {"cuestionario": a.quiz.title, "aciertos": f"{a.score}/{a.total}", "fecha": a.submitted_at.date()}
             for a in attempts[:10]
         ],
-        "laboratorios": [{"laboratorio": s.lab.title, "estado": s.get_status_display()} for s in submissions[:10]],
-        "trayectorias": [str(e.path) for e in paths],
+        "laboratorios_hechos": [{"laboratorio": c.lab.title, "fecha": c.completed_at.date()} for c in labs[:10]],
     }

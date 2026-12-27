@@ -1,11 +1,10 @@
 from django.core.files.uploadedfile import SimpleUploadedFile
 from rest_framework.test import APITestCase
 
-from labs.models import Lab, Submission
-from peripatos.models import Profile
+from labs.models import Lab
 from peripatos.testing import TemporaryPrivateStorage, hub_user
 from quizzes.models import Attempt, AttemptAnswer, Quiz
-from roadmap.models import CareerPath, NodeProgress, Training
+from roadmap.models import Training
 from theory.models import Material
 
 
@@ -22,9 +21,7 @@ class EditingTests(TemporaryPrivateStorage, APITestCase):
             "/api/theory/manage/materials/",
             "/api/quizzes/manage/quizzes/",
             "/api/labs/manage/labs/",
-            "/api/labs/manage/submissions/",
             "/api/roadmap/manage/trainings/",
-            "/api/roadmap/manage/paths/",
             "/api/dashboard/manage/notices/",
         ]:
             self.assertEqual(self.client.get(url).status_code, 403, url)
@@ -90,26 +87,6 @@ class EditingTests(TemporaryPrivateStorage, APITestCase):
         payload = self.quiz_payload(questions=[{"text": "?", "choices": [{"text": "a"}, {"text": "b"}]}])
         self.assertEqual(self.client.post("/api/quizzes/manage/quizzes/", payload, format="json").status_code, 400)
 
-    def test_review_a_submission(self):
-        response = self.client.post(
-            "/api/labs/manage/labs/", {"title": "Kubernetes", "statement": "Despliega"}, format="json"
-        )
-        self.assertEqual(response.status_code, 201)
-        lab = Lab.objects.get()
-        Profile.objects.create(sub=self.ana.sub, username="ana", name="ana")
-        submission = Submission.objects.create(
-            owner_sub=self.ana.sub, lab=lab, file=SimpleUploadedFile("s.zip", b"zip")
-        )
-
-        listed = self.client.get(f"/api/labs/manage/submissions/?lab={lab.id}").data
-        self.assertEqual(listed[0]["username"], "ana")
-        response = self.client.patch(
-            f"/api/labs/manage/submissions/{submission.id}/", {"status": "reviewed", "feedback": "Bien"}, format="json"
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertIsNotNone(response.data["reviewed_at"])
-        self.assertEqual(self.client.get(f"/api/labs/manage/submissions/{submission.id}/file/").status_code, 200)
-
     def test_training_steps_link_exactly_one_item(self):
         material = Material.objects.create(title="Libro", content="x")
         lab = Lab.objects.create(title="Lab")
@@ -120,27 +97,6 @@ class EditingTests(TemporaryPrivateStorage, APITestCase):
 
         bad = {"title": "Mal", "steps": [{"material": material.id, "lab": lab.id}]}
         self.assertEqual(self.client.post("/api/roadmap/manage/trainings/", bad, format="json").status_code, 400)
-
-    def test_career_path_keeps_node_progress_and_drafts_are_staff_only(self):
-        payload = {
-            "title": "SRE",
-            "published": False,
-            "stages": [{"title": "Base", "nodes": [{"title": "Linux"}, {"title": "Redes", "kind": "optional"}]}],
-        }
-        response = self.client.post("/api/roadmap/manage/paths/", payload, format="json")
-        self.assertEqual(response.status_code, 201, response.data)
-        path = CareerPath.objects.get()
-        linux = response.data["stages"][0]["nodes"][0]
-        NodeProgress.objects.create(owner_sub=self.ana.sub, node_id=linux["id"], status="done")
-
-        stage = {**response.data["stages"][0], "nodes": [linux]}
-        response = self.client.patch(f"/api/roadmap/manage/paths/{path.id}/", {"stages": [stage]}, format="json")
-        self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(NodeProgress.objects.count(), 1)
-
-        self.assertEqual(len(self.client.get("/api/roadmap/paths/").data), 1)
-        self.client.force_authenticate(self.ana)
-        self.assertEqual(self.client.get("/api/roadmap/paths/").data, [])
 
     def test_notices(self):
         response = self.client.post(

@@ -1,21 +1,16 @@
-from datetime import timedelta
-
 from django.db.models import Avg, Count, F, FloatField
 from django.db.models.functions import Cast
 from django.utils import timezone
 
-from labs.models import Lab, Submission
+from labs.models import Lab, LabCompletion
 from quizzes.models import Attempt, Quiz
 from roadmap.services import build_roadmaps
 from theory.models import Material, ReadingProgress
 
 from .models import Notice
 
-DUE_SOON_DAYS = 7
-RECENT_REVIEW_DAYS = 14
 
-
-def _notices(user, roadmaps, submitted_labs):
+def _notices(user, roadmaps):
     today = timezone.localdate()
     notices = [
         {"id": f"notice-{n.id}", "notice_id": n.id, "title": n.title, "body": n.body, "level": n.level, "link": None}
@@ -34,35 +29,6 @@ def _notices(user, roadmaps, submitted_labs):
                     "link": f"/roadmap/{roadmap['id']}",
                 }
             )
-    labs = Lab.objects.filter(due_date__lte=today + timedelta(days=DUE_SOON_DAYS)).exclude(id__in=submitted_labs)
-    for lab in labs:
-        late = lab.due_date < today
-        notices.append(
-            {
-                "id": f"lab-{lab.id}",
-                "notice_id": None,
-                "title": f"Laboratorio {'fuera de plazo' if late else 'por entregar'}: {lab.title}",
-                "body": f"Fecha límite: {lab.due_date:%d/%m/%Y}.",
-                "level": "warning",
-                "link": f"/labs/{lab.id}",
-            }
-        )
-    reviewed = Submission.objects.filter(
-        owner_sub=user.sub,
-        status=Submission.Status.REVIEWED,
-        reviewed_at__gte=timezone.now() - timedelta(days=RECENT_REVIEW_DAYS),
-    ).select_related("lab")
-    for submission in reviewed:
-        notices.append(
-            {
-                "id": f"submission-{submission.id}",
-                "notice_id": None,
-                "title": f"Entrega revisada: {submission.lab.title}",
-                "body": "",
-                "level": "info",
-                "link": f"/labs/{submission.lab_id}",
-            }
-        )
     return notices
 
 
@@ -87,8 +53,8 @@ def build_dashboard(user):
         value=Avg(Cast(F("score"), FloatField()) * 100 / F("total"))
     )["value"]
 
-    submitted_labs = set(Submission.objects.filter(owner_sub=user.sub).values_list("lab_id", flat=True))
-    total_labs = Lab.objects.count()  # una entrega cuenta aunque se reenvíe varias veces
+    done_labs = LabCompletion.objects.filter(owner_sub=user.sub).count()
+    total_labs = Lab.objects.count()
 
     finished = len(materials) - len(pending_readings)
     in_progress = sum(1 for m in pending_readings if m.id in progress and progress[m.id].percent > 0)
@@ -109,10 +75,10 @@ def build_dashboard(user):
                 "percent": round(100 * done_steps / total_steps) if total_steps else 0,
             },
             "quizzes": {"pending": len(pending_quizzes), "total": len(quizzes)},
-            "labs": {"pending": total_labs - len(submitted_labs), "total": total_labs},
+            "labs": {"pending": total_labs - done_labs, "total": total_labs},
             "average_score": round(average) if average is not None else None,
         },
-        "notices": _notices(user, roadmaps, submitted_labs),
+        "notices": _notices(user, roadmaps),
         "pending_quizzes": [
             {
                 "id": quiz.id,

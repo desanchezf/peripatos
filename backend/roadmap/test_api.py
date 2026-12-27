@@ -6,7 +6,7 @@ from peripatos.testing import hub_user
 from quizzes.models import Attempt, Quiz
 from theory.models import Material, ReadingProgress
 
-from .models import CareerPath, PathNode, PathStage, Training, TrainingStep
+from .models import Training, TrainingStep
 
 
 class RoadmapApiTests(APITestCase):
@@ -45,55 +45,3 @@ class RoadmapApiTests(APITestCase):
             TrainingStep.objects.create(training=self.training)
         with self.assertRaises(IntegrityError), transaction.atomic():
             TrainingStep.objects.create(training=self.training, material=self.material, quiz=self.quiz)
-
-
-class CareerPathApiTests(APITestCase):
-    def setUp(self):
-        self.ana = hub_user("ana")
-        self.luis = hub_user("luis")
-        self.client.force_authenticate(self.ana)
-        self.path = CareerPath.objects.create(title="Backend")
-        stage = PathStage.objects.create(path=self.path, title="Fundamentos")
-        self.node = PathNode.objects.create(
-            stage=stage, title="Python", material=Material.objects.create(title="Libro")
-        )
-        self.alternative = PathNode.objects.create(stage=stage, title="Go", kind="alternative")
-        self.url = f"/api/roadmap/paths/{self.path.id}/"
-
-    def set_status(self, node, value):
-        return self.client.put(f"/api/roadmap/nodes/{node.id}/progress/", {"status": value}, format="json")
-
-    def test_unpublished_paths_are_hidden(self):
-        hidden = CareerPath.objects.create(title="Borrador", published=False)
-        self.assertEqual([p["title"] for p in self.client.get("/api/roadmap/paths/").data], ["Backend"])
-        self.assertEqual(self.client.get(f"/api/roadmap/paths/{hidden.id}/").status_code, 404)
-
-    def test_choosing_and_leaving_a_path_is_per_user(self):
-        self.assertTrue(self.client.post(f"{self.url}enrollment/").data["enrolled"])
-        self.client.force_authenticate(self.luis)
-        self.assertFalse(self.client.get(self.url).data["enrolled"])
-        self.client.force_authenticate(self.ana)
-        self.assertFalse(self.client.delete(f"{self.url}enrollment/").data["enrolled"])
-
-    def test_progress_requires_choosing_the_path(self):
-        self.assertEqual(self.set_status(self.node, "done").status_code, 400)
-
-    def test_skipped_alternative_does_not_block_completion(self):
-        self.client.post(f"{self.url}enrollment/")
-        self.assertEqual(self.set_status(self.node, "done").status_code, 200)
-        self.assertEqual(self.client.get(self.url).data["percent"], 50)
-        self.set_status(self.alternative, "skipped")
-        data = self.client.get(self.url).data
-        self.assertEqual(data["percent"], 100)
-        self.assertEqual(data["stages"][0]["nodes"][0]["links"][0]["to"], f"/readings/{self.node.material_id}")
-
-    def test_invalid_status_is_rejected(self):
-        self.client.post(f"{self.url}enrollment/")
-        self.assertEqual(self.set_status(self.node, "regular").status_code, 400)
-
-    def test_progress_survives_leaving_the_path(self):
-        self.client.post(f"{self.url}enrollment/")
-        self.set_status(self.node, "done")
-        self.client.delete(f"{self.url}enrollment/")
-        self.client.post(f"{self.url}enrollment/")
-        self.assertEqual(self.client.get(self.url).data["done_nodes"], 1)

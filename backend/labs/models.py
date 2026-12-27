@@ -1,25 +1,12 @@
-from django.core.exceptions import ValidationError
 from django.db import models
-
-from peripatos.storage import private_storage
-
-MAX_SOLUTION_SIZE = 25 * 1024 * 1024
-
-
-def validate_solution_size(file):
-    if file.size > MAX_SOLUTION_SIZE:
-        raise ValidationError("La solución no puede superar los 25 MB.")
-
-
-def solution_path(submission, filename):
-    return f"labs/{submission.lab_id}/{submission.owner_sub[:16]}/{filename}"
 
 
 class Lab(models.Model):
+    """Laboratorio: el usuario descarga el enunciado y lo hace en su ordenador; no entrega la solución."""
+
     title = models.CharField("título", max_length=200)
     statement = models.TextField("enunciado", blank=True, help_text="Markdown.")
     theory = models.TextField("teoría", blank=True, help_text="Markdown.")
-    due_date = models.DateField("fecha límite", null=True, blank=True)
     created_at = models.DateTimeField("creado", auto_now_add=True)
     updated_at = models.DateTimeField("actualizado", auto_now=True)
 
@@ -31,31 +18,28 @@ class Lab(models.Model):
     def __str__(self):
         return self.title
 
+    def as_markdown(self) -> str:
+        """El enunciado descargable: título, teoría y ejercicios."""
+        parts = [f"# {self.title}"]
+        if self.theory.strip():
+            parts.append(f"## Teoría\n\n{self.theory.strip()}")
+        if self.statement.strip():
+            parts.append(f"## Enunciado\n\n{self.statement.strip()}")
+        return "\n\n".join(parts) + "\n"
 
-class Submission(models.Model):
-    class Status(models.TextChoices):
-        SUBMITTED = "submitted", "Entregada"
-        REVIEWED = "reviewed", "Revisada"
+
+class LabCompletion(models.Model):
+    """El usuario marca el laboratorio como hecho (cuenta para el avance del roadmap)."""
 
     owner_sub = models.CharField("propietario (sub)", max_length=255, db_index=True)
-    lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="submissions", verbose_name="laboratorio")
-    file = models.FileField(
-        "solución",
-        storage=private_storage,
-        upload_to=solution_path,
-        max_length=255,
-        validators=[validate_solution_size],
-    )
-    comment = models.TextField("comentario", blank=True)
-    status = models.CharField("estado", max_length=20, choices=Status.choices, default=Status.SUBMITTED)
-    feedback = models.TextField("revisión", blank=True)
-    submitted_at = models.DateTimeField("entregada", auto_now_add=True)
-    reviewed_at = models.DateTimeField("revisada", null=True, blank=True)
+    lab = models.ForeignKey(Lab, on_delete=models.CASCADE, related_name="completions", verbose_name="laboratorio")
+    completed_at = models.DateTimeField("hecho", auto_now_add=True)
 
     class Meta:
-        ordering = ["-submitted_at"]
-        verbose_name = "entrega"
-        verbose_name_plural = "entregas"
+        ordering = ["-completed_at"]
+        constraints = [models.UniqueConstraint(fields=["owner_sub", "lab"], name="lab_completion_unique")]
+        verbose_name = "laboratorio hecho"
+        verbose_name_plural = "laboratorios hechos"
 
     def __str__(self):
         return f"{self.lab} · {self.owner_sub}"

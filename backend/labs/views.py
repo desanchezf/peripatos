@@ -1,13 +1,12 @@
-from pathlib import Path
-
 from django.db.models import Prefetch
-from django.http import FileResponse
-from rest_framework import mixins, viewsets
+from django.http import HttpResponse
+from django.utils.text import slugify
+from rest_framework import viewsets
 from rest_framework.decorators import action
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.response import Response
 
-from .models import Lab, Submission
-from .serializers import LabSerializer, SubmissionSerializer
+from .models import Lab, LabCompletion
+from .serializers import LabSerializer
 
 
 class LabViewSet(viewsets.ReadOnlyModelViewSet):
@@ -15,25 +14,24 @@ class LabViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = None
 
     def get_queryset(self):
-        mine = Submission.objects.filter(owner_sub=self.request.user.sub)
-        return Lab.objects.prefetch_related(Prefetch("submissions", queryset=mine, to_attr="user_submissions"))
-
-
-class SubmissionViewSet(
-    mixins.CreateModelMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet
-):
-    serializer_class = SubmissionSerializer
-    pagination_class = None
-    parser_classes = [MultiPartParser, FormParser]
-
-    def get_queryset(self):
-        return Submission.objects.filter(owner_sub=self.request.user.sub)
-
-    def perform_create(self, serializer):
-        serializer.save(owner_sub=self.request.user.sub)
+        mine = LabCompletion.objects.filter(owner_sub=self.request.user.sub)
+        return Lab.objects.prefetch_related(Prefetch("completions", queryset=mine, to_attr="user_completions"))
 
     @action(detail=True)
-    def file(self, request, pk=None):
-        submission = self.get_object()
-        # Siempre como descarga: el contenido lo sube el usuario y no debe ejecutarse en este origen
-        return FileResponse(submission.file.open("rb"), as_attachment=True, filename=Path(submission.file.name).name)
+    def statement(self, request, pk=None):
+        """El enunciado en Markdown, como descarga."""
+        lab = self.get_object()
+        response = HttpResponse(lab.as_markdown(), content_type="text/markdown; charset=utf-8")
+        name = slugify(lab.title) or f"laboratorio-{lab.id}"
+        response["Content-Disposition"] = f'attachment; filename="{name}.md"'
+        return response
+
+    @action(detail=True, methods=["post", "delete"])
+    def done(self, request, pk=None):
+        """POST lo marca como hecho; DELETE lo desmarca."""
+        lab = self.get_object()
+        if request.method == "POST":
+            LabCompletion.objects.get_or_create(owner_sub=request.user.sub, lab=lab)
+        else:
+            LabCompletion.objects.filter(owner_sub=request.user.sub, lab=lab).delete()
+        return Response({"done": request.method == "POST"})

@@ -31,6 +31,6 @@ describe("App", () => {
       </MemoryRouter>,
     );
     expect(await screen.findByRole("link", { name: /Laboratorios/ })).toBeInTheDocument();
-    expect(await screen.findByRole("link", { name: /Trayectorias/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Trayectorias/ })).not.toBeInTheDocument();
   });
 });

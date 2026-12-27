@@ -22,7 +22,7 @@ export default function RoadmapPage() {
     return (
       <div className="nt-page">
         <h1 className="t-title-1">Roadmap</h1>
-        <EmptyState icon="route" title="Aún no hay formaciones" create={{ to: '/peripatos/roadmap/new', label: 'Nueva formación' }}>Cada formación tendrá aquí su propio roadmap.</EmptyState>
+        <EmptyState icon="route" title="Aún no hay formaciones" create={{ to: '/peripatos/roadmap/new', label: 'Nueva formación' }} generate="/peripatos/roadmap/generate">Cada formación tendrá aquí su propio roadmap.</EmptyState>
       </div>
     )
   }
@@ -35,7 +35,10 @@ export default function RoadmapPage() {
     <div className="nt-page nt-page-wide pt-roadmap">
       <header className="nt-page-head">
         <h1 className="t-title-1">Roadmap</h1>
-        <StaffLink to="/peripatos/roadmap/new">Nueva formación</StaffLink>
+        <div className="nt-toolbar">
+          <StaffLink to="/peripatos/roadmap/generate" icon="spark" variant="secondary">Generar con IA</StaffLink>
+          <StaffLink to="/peripatos/roadmap/new">Nueva formación</StaffLink>
+        </div>
       </header>
       <div className="pt-roadmap-layout">
         <nav className="pt-training-list" aria-label="Formaciones">

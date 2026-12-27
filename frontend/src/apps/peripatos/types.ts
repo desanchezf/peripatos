@@ -62,26 +62,13 @@ export interface QuizResult {
   results: { question: number; selected: number | null; correct: boolean; correct_choices: number[]; explanation: string }[]
 }
 
-export interface Submission {
-  id: number
-  lab: number
-  file_name: string
-  file_url: string
-  comment: string
-  status: 'submitted' | 'reviewed'
-  status_label: string
-  feedback: string
-  submitted_at: string
-  reviewed_at: string | null
-}
-
 export interface Lab {
   id: number
   title: string
   statement: string
   theory: string
-  due_date: string | null
-  submissions: Submission[]
+  done: boolean
+  updated_at: string
 }
 
 export type StepType = 'reading' | 'quiz' | 'lab'
@@ -96,36 +83,6 @@ export interface Training {
   total_steps: number
   percent: number
   completed: boolean
-}
-
-export type NodeStatus = 'pending' | 'in_progress' | 'done' | 'skipped'
-
-export interface PathNode {
-  id: number
-  title: string
-  description: string
-  kind: 'core' | 'recommended' | 'alternative' | 'optional'
-  kind_label: string
-  status: NodeStatus
-  links: { type: string; title: string; to: string }[]
-  resource_url: string
-}
-
-export interface PathSummary {
-  id: number
-  title: string
-  summary: string
-  stage_count: number
-  node_count: number
-  done_nodes: number
-  percent: number
-  enrolled: boolean
-  published: boolean
-}
-
-export interface PathDetail extends PathSummary {
-  description: string
-  stages: { id: number; title: string; description: string; nodes: PathNode[] }[]
 }
 
 export interface Notice {

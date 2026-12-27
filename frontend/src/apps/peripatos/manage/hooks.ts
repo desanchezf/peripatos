@@ -54,7 +54,7 @@ export interface Catalog {
   trainings: Training[]
 }
 
-/** Lo que se puede enlazar desde un paso de formación o un nodo de trayectoria */
+/** Lo que se puede enlazar desde un paso de formación */
 export function useCatalog(): Catalog | undefined {
   const materials = useQuery({ queryKey: ['materials'], queryFn: () => api<Material[]>('/api/theory/materials/') })
   const quizzes = useQuery({ queryKey: ['quizzes'], queryFn: () => api<QuizSummary[]>('/api/quizzes/quizzes/') })
