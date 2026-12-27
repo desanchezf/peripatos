@@ -6,7 +6,7 @@ import { api } from '../api'
 import type { Lab } from '../types'
 import { Button, Card, Icon, Loading, Markdown } from '../ui'
 import { errorText } from '../lib/format'
-import { StaffLink } from '../manage/kit'
+import { StaffDelete, StaffLink } from '../manage/kit'
 import { LabStatus } from './LabsPage'
 
 export default function LabPage() {
@@ -36,6 +36,7 @@ export default function LabPage() {
         </div>
         <div className="pt-head-actions">
           <StaffLink to={`/peripatos/labs/${lab.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
+          <StaffDelete endpoint={`/api/labs/manage/labs/${lab.id}/`} confirm="¿Borrar este laboratorio?" invalidate={['labs', 'lab', 'dashboard']} to="/peripatos/labs" />
           <LabStatus lab={lab} />
         </div>
       </header>

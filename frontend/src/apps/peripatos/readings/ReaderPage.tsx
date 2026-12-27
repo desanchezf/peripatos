@@ -7,7 +7,7 @@ import { Badge, Button, Icon, IconButton, Loading, Markdown, TextField } from '.
 import { errorText } from '../lib/format'
 import { useStoredState } from '../lib/storage'
 import type { Place, TocItem, ViewerHandle } from './viewer'
-import { StaffLink } from '../manage/kit'
+import { StaffDelete, StaffLink } from '../manage/kit'
 
 const PdfView = lazy(() => import('./PdfView'))
 const EpubView = lazy(() => import('./EpubView'))
@@ -163,6 +163,10 @@ export default function ReaderPage() {
           {finished ? 'Marcar pendiente' : 'Marcar terminada'}
         </Button>
         <StaffLink to={`/peripatos/readings/${id}/edit`} icon="edit" variant="ghost">Editar</StaffLink>
+        <StaffDelete
+          variant="ghost" endpoint={`/api/theory/manage/materials/${id}/`} invalidate={['materials', 'material', 'dashboard']} to="/peripatos/readings"
+          confirm="¿Borrar esta lectura? Se pierden también el progreso, los marcadores y las notas."
+        />
         <IconButton icon="panel" label={panelOpen ? 'Ocultar el panel' : 'Mostrar el panel'} aria-expanded={panelOpen} onClick={() => setPanelOpen(!panelOpen)} />
       </header>
 

@@ -8,7 +8,7 @@ import re
 
 from django.db.models import Q
 
-from common import mcp
+from common import mcp, notices
 from labs.models import LabCompletion
 from quizzes.models import Attempt
 from theory import text
@@ -79,7 +79,7 @@ def buscar_materiales(user, texto: str = "") -> list[dict]:
             "titulo": m.title,
             "tipo": m.get_kind_display(),
             "formato": m.format.upper(),
-            "leido": f"{progress[m.pk].percent:g} %" if m.pk in progress else "0 %",
+            "leido": f"{int(progress[m.pk].percent)} %" if m.pk in progress else "0 %",
             "pagina_actual": progress[m.pk].location if m.pk in progress else "",
         }
         for m in materials[:25]
@@ -175,7 +175,7 @@ def mi_progreso(user) -> dict:
     labs = LabCompletion.objects.filter(owner_sub=user.sub).select_related("lab")
     return {
         "lecturas": [
-            {"material": r.material.title, "leido": f"{r.percent:g} %", "terminado": r.finished_at is not None}
+            {"material": r.material.title, "leido": f"{int(r.percent)} %", "terminado": r.finished_at is not None}
             for r in reading[:15]
         ],
         "cuestionarios": [
@@ -184,3 +184,21 @@ def mi_progreso(user) -> dict:
         ],
         "laboratorios_hechos": [{"laboratorio": c.lab.title, "fecha": c.completed_at.date()} for c in labs[:10]],
     }
+
+
+# Avisos que genera el LLM con estos datos (common/notices.py); cada usuario cambia la cadencia en «Avisos»
+notices.configure(
+    tools=["mi_progreso", "buscar_materiales"],
+    cadence=(1, "days"),
+    focus=(
+        "lecturas empezadas que llevan días sin avanzar, cuestionarios con nota baja que conviene repetir, "
+        "laboratorios sin hacer y formaciones con la fecha objetivo cerca o pasada."
+    ),
+    links={
+        "/peripatos": "Dashboard",
+        "/peripatos/readings": "Lecturas",
+        "/peripatos/quizzes": "Cuestionarios",
+        "/peripatos/labs": "Laboratorios",
+        "/peripatos/roadmap": "Roadmap",
+    },
+)

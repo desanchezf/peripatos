@@ -4,7 +4,7 @@ import { api } from '../api'
 import type { StepType, Training } from '../types'
 import { Badge, EmptyState, Icon, Loading, Markdown, type IconName } from '../ui'
 import { formatDay } from '../lib/format'
-import { StaffLink } from '../manage/kit'
+import { StaffDelete, StaffLink } from '../manage/kit'
 
 const STEP: Record<StepType, { icon: IconName; label: string; path: string }> = {
   reading: { icon: 'book', label: 'Lectura', path: '/peripatos/readings' },
@@ -55,7 +55,13 @@ export default function RoadmapPage() {
           <header>
             <div className="nt-page-head">
               <h2 className="t-title-2">{training.title}</h2>
-              <StaffLink to={`/peripatos/roadmap/${training.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
+              <div className="pt-head-actions">
+                <StaffLink to={`/peripatos/roadmap/${training.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
+                <StaffDelete
+                  endpoint={`/api/roadmap/manage/trainings/${training.id}/`} invalidate={['trainings', 'dashboard']} to="/peripatos/roadmap"
+                  confirm="¿Borrar esta formación? Las lecturas, cuestionarios y laboratorios se conservan."
+                />
+              </div>
             </div>
             <p className="nt-muted">
               {training.percent} % completado

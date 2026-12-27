@@ -2,14 +2,15 @@ import { useState, type FormEvent } from "react";
 
 import { apiErrorMessage } from "../api/client";
 import { Button, Card, Field, Logo } from "../components";
-import { useAppTheme } from "../theming";
+import { ThemeSwitcher, useAppTheme } from "../theming";
+import { APP_ID } from "../app.config";
 import { useAuth } from "./AuthContext";
 
 /** Login local (authMode "local"): usuario y contraseña de la app. Lo muestra RequireAuth si no hay sesión. */
 export function LoginForm() {
   const { loginWithPassword, sessionExpired } = useAuth();
-  // Fuera del marco de la app: aplica su tema (paleta y modo guardados o los de la app), como el resto de pantallas
-  useAppTheme();
+  // Fuera del marco de la app: aplica su tema (paleta y modo guardados o los de la app), y se puede cambiar desde aquí
+  const { theme, setPalette, toggleMode, reset } = useAppTheme();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -29,7 +30,10 @@ export function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="relative flex min-h-screen items-center justify-center p-6">
+      <div className="absolute right-4 top-4">
+        <ThemeSwitcher app={APP_ID} theme={theme} onPaletteChange={setPalette} onToggleMode={toggleMode} onReset={reset} />
+      </div>
       <Card className="w-full max-w-sm p-6">
         <form onSubmit={submit} className="flex flex-col gap-4" aria-label="Iniciar sesión">
           <Logo />

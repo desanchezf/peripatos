@@ -63,3 +63,19 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ah-paste-notice { transition: none; }
 }
+
+/* Desplegables: la flecha nativa queda pegada al borde (y más con los bordes de píldora). Flecha propia,
+   dibujada con el color del texto para que siga al tema, y hueco a la derecha. Fuera de capa a propósito:
+   así gana al padding de las utilidades de Tailwind y de los estilos de cada componente. Los que ya pintan su
+   propia flecha (.nt-field-control, con .nt-select-caret en peripatos y zero-toil) quedan fuera. */
+select:not([multiple]):not([size]):not(.nt-field-control) {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 1.3rem) 50%, calc(100% - 1rem) 50%;
+  background-size: 0.3rem 0.3rem;
+  background-repeat: no-repeat;
+}

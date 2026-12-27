@@ -1,4 +1,4 @@
-import { Bot, BookOpen, FlaskConical, LayoutDashboard, ListChecks, Map } from "lucide-react";
+import { Bot, BookOpen, FlaskConical, LayoutDashboard, ListChecks, Map, TriangleAlert } from "lucide-react";
 
 import { APP_BASE } from "../../app.config";
 import type { AppSection } from "../AppShell";
@@ -6,6 +6,7 @@ import type { AppSection } from "../AppShell";
 /** Secciones de la barra lateral (y su ruta en App.tsx). */
 export const SECTIONS: AppSection[] = [
   { to: APP_BASE, label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: `${APP_BASE}/avisos`, label: "Avisos", icon: TriangleAlert },
   { to: `${APP_BASE}/readings`, label: "Lecturas", icon: BookOpen },
   { to: `${APP_BASE}/quizzes`, label: "Cuestionarios", icon: ListChecks },
   { to: `${APP_BASE}/labs`, label: "Laboratorios", icon: FlaskConical },

@@ -20,3 +20,18 @@ a.ah-alerts__link:focus-visible { outline: 2px solid var(--focus); outline-offse
 .ah-alerts__detail { font-size: var(--fs-sm); color: var(--ink-muted); }
 .ah-alerts__empty { margin: 0; color: var(--ink-muted); }
 .ah-alerts__error { margin: 0; color: var(--negative); }
+.ah-alerts__item { display: flex; align-items: stretch; }
+.ah-alerts__item > .ah-alerts__link { flex: 1; min-width: 0; }
+.ah-alerts__dismiss { flex: none; display: grid; place-items: center; width: 2.75rem; border: 0; background: none; color: var(--ink-muted); cursor: pointer; }
+.ah-alerts__dismiss:hover { background: var(--surface-2); color: var(--ink); }
+.ah-alerts__dismiss:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ah-alerts__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.ah-alerts__meta { margin: 0; font-size: var(--fs-sm); color: var(--ink-muted); }
+.ah-alerts__spin { animation: ah-alerts-spin 1s linear infinite; }
+@keyframes ah-alerts-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ah-alerts__spin { animation: none; } }
+.ah-alerts__cadence { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.ah-alerts__check { display: inline-flex; align-items: center; gap: 0.5rem; }
+.ah-alerts__input { min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: inherit; }
+.ah-alerts__input[type="number"] { width: 5.5rem; }
+.ah-alerts__input:focus-visible { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }

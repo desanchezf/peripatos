@@ -23,6 +23,12 @@ describe("useAppTheme", () => {
     expect(again.current.theme).toEqual({ palette: "lava", mode: "dark" });
   });
 
+  it("una paleta guardada que ya no existe vuelve a la de la app, conservando el modo", () => {
+    localStorage.setItem(`hub-theme:v2:${APP_ID}`, JSON.stringify({ palette: "ocean-breeze", mode: "light" }));
+    const { result } = renderHook(() => useAppTheme());
+    expect(result.current.theme).toEqual({ palette: APP_THEME.palette, mode: "light" });
+  });
+
   it("la paleta por defecto existe en el design system", () => {
     expect(PALETTES.map((p) => p.id)).toContain(APP_THEME.palette);
   });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { APP_ID, APP_THEME } from "../app.config";
+import { PALETTES } from "../theme/palettes";
 
 export type AppId = string;
 export type Mode = "light" | "dark";
@@ -22,7 +23,11 @@ function storageKey(app: AppId) {
 function readStoredTheme(app: AppId): Theme | null {
   try {
     const raw = localStorage.getItem(storageKey(app));
-    return raw ? (JSON.parse(raw) as Theme) : null;
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as Theme;
+    // Una paleta que ya no existe (se quitó del design system) vuelve a la de la app, conservando el modo
+    if (!PALETTES.some((p) => p.id === stored.palette)) return { ...stored, palette: APP_THEME.palette };
+    return stored;
   } catch {
     return null;
   }

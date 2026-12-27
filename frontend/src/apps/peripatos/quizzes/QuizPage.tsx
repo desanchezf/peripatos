@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { api } from '../api'
 import type { QuizDetail, QuizResult } from '../types'
 import { Badge, Button, Card, EmptyState, Icon, Loading } from '../ui'
-import { StaffLink } from '../manage/kit'
+import { StaffDelete, StaffLink } from '../manage/kit'
 import { errorText } from '../lib/format'
 
 export default function QuizPage() {
@@ -42,7 +42,10 @@ export default function QuizPage() {
           {quiz.topic && <p className="nt-muted">{quiz.topic.name}</p>}
           {quiz.description && <p>{quiz.description}</p>}
         </div>
-        <StaffLink to={`/peripatos/quizzes/${quiz.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
+        <div className="pt-head-actions">
+          <StaffLink to={`/peripatos/quizzes/${quiz.id}/edit`} icon="edit" variant="secondary">Editar</StaffLink>
+          <StaffDelete endpoint={`/api/quizzes/manage/quizzes/${quiz.id}/`} confirm="¿Borrar este cuestionario y todos sus intentos?" invalidate={['quizzes', 'quiz', 'dashboard']} to="/peripatos/quizzes" />
+        </div>
       </header>
 
       {quiz.questions.length === 0 && <EmptyState icon="task" title="Este cuestionario aún no tiene preguntas" create={{ to: `/peripatos/quizzes/${quiz.id}/edit`, label: 'Añadir preguntas' }} />}

@@ -44,12 +44,6 @@ export const PALETTES: PaletteEntry[] = [
     swatches: { bg: "#0f1622", surface: "#ffffff", primary: "#9a6400", accent: "#57c4d3" },
   },
   {
-    id: "base",
-    name: "Base",
-    source: "Neutra tipo SaaS: gris y blanco, acento por app",
-    swatches: { surface: "#ffffff", bg: "#f6f7f9", ink: "#15171c", primary: "#2457e6" },
-  },
-  {
     id: "atelier",
     name: "Atelier",
     source: "Deep blue / Powder Blue / Floral white / Pale Brown",
@@ -102,12 +96,6 @@ export const PALETTES: PaletteEntry[] = [
     name: "Deep Sea",
     source: "Deep Sea",
     swatches: { foam: "#e0e1dd", slate: "#778da9", current: "#415a77", trench: "#1b263b", abyss: "#0d1b2a" },
-  },
-  {
-    id: "ocean-breeze",
-    name: "Ocean Breeze",
-    source: "Ocean Breeze",
-    swatches: { mist: "#caf0f8", sky: "#90e0ef", lagoon: "#00b4d8", ocean: "#0077b6", navy: "#03045e" },
   },
   {
     id: "terracotta",

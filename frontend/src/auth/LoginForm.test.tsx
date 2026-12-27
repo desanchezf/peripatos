@@ -55,4 +55,11 @@ describe("login local", () => {
     fireEvent.click(screen.getByRole("button", { name: "Entrar" }));
     expect(await screen.findByText("Usuario o contraseña incorrectos.")).toBeInTheDocument();
   });
+
+  it("deja cambiar el tema antes de entrar", () => {
+    renderApp();
+    const before = document.documentElement.dataset.mode;
+    fireEvent.click(screen.getByRole("button", { name: /Cambiar a modo (oscuro|claro)/ }));
+    expect(document.documentElement.dataset.mode).not.toBe(before);
+  });
 });

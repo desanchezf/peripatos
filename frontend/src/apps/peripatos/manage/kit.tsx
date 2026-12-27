@@ -1,5 +1,7 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useId, type FormEvent, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { api } from '../api'
 import { Button, Icon, IconButton, type IconName } from '../ui'
 import { errorText } from '../lib/format'
 import { useIsStaff } from './hooks'
@@ -11,6 +13,39 @@ export function StaffLink({ to, icon = 'plus', variant = 'primary', children }: 
     <Link to={to} className={['nt-btn', variant !== 'secondary' && `nt-btn-${variant}`, 'nt-btn-sm'].filter(Boolean).join(' ')}>
       <Icon name={icon} size={14} />{children}
     </Link>
+  )
+}
+
+/** Botón de borrar que solo ve staff, junto a «Editar» en las páginas de detalle: confirma, borra y vuelve a `to` */
+export function StaffDelete({ endpoint, confirm, invalidate, to, variant = 'secondary' }: {
+  endpoint: string
+  confirm: string
+  invalidate: string[]
+  to: string
+  variant?: 'secondary' | 'ghost'
+}) {
+  const isStaff = useIsStaff()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const remove = useMutation({
+    mutationFn: () => api(endpoint, { method: 'DELETE' }),
+    onSuccess: () => {
+      invalidate.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }))
+      queryClient.removeQueries({ queryKey: ['manage'] })
+      navigate(to)
+    },
+    onError: (err) => window.alert(errorText(err) || 'No se pudo borrar.'),
+  })
+  if (!isStaff) return null
+  return (
+    <button
+      type="button"
+      className={['nt-btn', variant === 'ghost' && 'nt-btn-ghost', 'nt-btn-sm'].filter(Boolean).join(' ')}
+      disabled={remove.isPending}
+      onClick={() => { if (window.confirm(confirm)) remove.mutate() }}
+    >
+      <Icon name="trash" size={14} />Eliminar
+    </button>
   )
 }
 

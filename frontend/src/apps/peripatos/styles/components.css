@@ -36,8 +36,10 @@ body { margin: 0; font-family: var(--font-sans); font-size: var(--fs-md); line-h
 .nt-field-wrap > .nt-icon + .nt-field-control { padding-left: 32px; }
 .nt-field-error .nt-field-control { border-color: var(--danger); }
 textarea.nt-field-control { resize: vertical; min-height: 72px; }
-select.nt-field-control { appearance: none; padding-right: 32px; cursor: pointer; }
+select.nt-field-control { appearance: none; padding-right: 36px; cursor: pointer; }
 .nt-select-caret { position: absolute; right: 10px; color: var(--ink-muted); pointer-events: none; }
+/* El caret también es .nt-icon: sin esto, `.nt-field-wrap > .nt-icon { left: 10px }` lo pega a la izquierda, sobre el texto. */
+.nt-field-wrap > .nt-select-caret { left: auto; right: 12px; }
 
 /* Checkbox */
 .nt-check { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; font-size: var(--fs-md); }
