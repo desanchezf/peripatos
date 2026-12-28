@@ -96,6 +96,11 @@ select.nt-field-control { appearance: none; padding-right: 36px; cursor: pointer
 .nt-card-head { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
 .nt-card-title { flex: 1; margin: 0; font-family: var(--font-display); font-size: var(--fs-body); line-height: 22px; font-weight: 600; }
 .nt-card-body { padding: var(--space-4); }
+/* Tarjeta sin relleno (listas, tablas): lo de dentro hereda las esquinas, así el fondo de una fila al pasar el ratón
+   no sale rectangular sobre la tarjeta redondeada */
+.nt-card > :first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.nt-card > :last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
+.nt-card > :is(ul, ol, table, nav):not(.pt-list) { overflow: clip; }
 
 /* Log entry */
 .nt-log { display: grid; grid-template-columns: 56px 1fr; gap: var(--space-3); padding: var(--space-3) 0; border-bottom: 1px solid var(--line); }
