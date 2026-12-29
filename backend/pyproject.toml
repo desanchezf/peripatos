@@ -23,8 +23,6 @@ dependencies = [
     # Tareas en segundo plano (solo se usan con use_celery; se instalan siempre para no partir el lockfile).
     "celery==5.5.3",
     "django-celery-beat==2.8.1",
-    # Importación de los JSON de apps-hub sin cargarlos en memoria.
-    "ijson>=3.3.0",
     "pypdf>=6.0",
     "pypdfium2>=5.16.1",
     "pillow>=13.0.0",
@@ -54,5 +52,5 @@ extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "DJ"]
-# DJ001: CharField null; DJ012: orden de métodos del modelo (el código portado de apps-hub no lo sigue)
+# DJ001: CharField null; DJ012: orden de métodos del modelo (el código portado no lo sigue)
 ignore = ["DJ001", "DJ012"]

@@ -1,4 +1,4 @@
-/* Detalles propios de cada app (propuesta «Estilos de Apps Hub»). Todo con los tokens del tema. */
+/* Detalles propios de cada app. Todo con los tokens del tema. */
 
 /* Betting · fichas de tablero */
 .ah-flaps { display: inline-flex; align-items: center; gap: 6px; }

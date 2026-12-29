@@ -12,4 +12,3 @@ icon: fas fa-book-open
 theme: grafito
 theme_mode: dark
 use_celery: true
-with_apps_hub_import: false
