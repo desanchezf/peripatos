@@ -8,6 +8,21 @@
   min-height: 100svh;
   background: var(--bg);
   color: var(--ink);
+  /* WebApp instalada en el iPhone (barra de estado black-translucent): el contenido empieza bajo la barra de estado
+     y termina sobre la barra de inicio. En el navegador las safe-area valen 0. */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Franja opaca bajo la barra de estado: sin ella, lo que pasa por debajo al hacer scroll se ve detrás de la hora. */
+.ah-app-shell::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  pointer-events: none;
 }
 
 /* --- Marca: el logo en una baldosa redondeada + el nombre de la app --- */

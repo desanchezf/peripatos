@@ -18,6 +18,7 @@ npm run lint && npm run typecheck && npm test && npm run build
 | `src/theme/` | **valores** de la app: `tokens.css` (paletas, radios, tipografía, sombras), `palettes.ts`, `fonts.ts`, `typography.css`, `identity.css` |
 | `src/theming/` | **mecanismo**: `ThemeProvider`, `ThemeSwitcher`, mapeo a Tailwind (`tailwind.css`) y el contrato de tokens (`contract.json`) |
 | `src/components/ui/` | componentes base (Card, Button, Field, StatCard, Dashboard...): solo consumen tokens |
+| `src/pwa.ts`, `public/sw.js`, `public/manifest.webmanifest` | WebApp: service worker (solo en producción y con HTTPS; guarda el HTML, `/assets/`, iconos y `config.js`; `/api`, `/admin`, `/static`, `/media` y `/oidc` siempre a la red), color de la barra de estado y manifest con los iconos `icon-*.png` del design system |
 | `src/config.ts` | configuración de runtime (`/config.js`, que escribe nginx desde OIDC_ISSUER, OIDC_CLIENT_ID y AUTH_MODE) |
 
 ## Theming: estructura y estilo separados
