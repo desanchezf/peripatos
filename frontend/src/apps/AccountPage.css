@@ -1,0 +1,25 @@
+/* Fichero del design system común (design-system/frontend/apps/AccountPage.css): lo copia sync.py.
+ * Dos columnas (push y datos) y la actividad debajo a todo el ancho; en pantallas estrechas, una columna. */
+.ah-account { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+@media (max-width: 900px) { .ah-account { grid-template-columns: minmax(0, 1fr); } }
+.ah-account__card { display: flex; flex-direction: column; gap: 0.75rem; }
+.ah-account__card--wide { grid-column: 1 / -1; }
+.ah-account__card h2 { margin: 0; font-size: var(--fs-lg, 1.125rem); }
+.ah-account__card h3 { margin: 0.5rem 0 0; font-size: var(--fs-md, 1rem); }
+.ah-account__muted { margin: 0; font-size: var(--fs-sm); color: var(--ink-muted); }
+.ah-account__ok { margin: 0; color: var(--positive); }
+.ah-account__error { margin: 0; color: var(--negative); }
+.ah-account__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+.ah-account__actions select { min-height: 2.5rem; padding: 0 0.75rem; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink); font: inherit; }
+.ah-account__form { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.75rem; }
+.ah-account__form > .ah-account__check, .ah-account__form > div:last-child { grid-column: 1 / -1; }
+.ah-account__check { display: inline-flex; align-items: flex-start; gap: 0.5rem; }
+.ah-account__check input { margin-top: 0.2rem; }
+.ah-account__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ah-account__list li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.ah-account__list li:last-child { border-bottom: none; }
+.ah-account__table-wrap { overflow-x: auto; }
+.ah-account__table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.ah-account__table th { text-align: left; color: var(--ink-muted); font-weight: 600; }
+.ah-account__table th, .ah-account__table td { padding: 0.5rem 0.625rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ah-account__table td:nth-child(4) { white-space: normal; word-break: break-word; }

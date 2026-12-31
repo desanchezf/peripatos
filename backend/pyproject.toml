@@ -23,6 +23,8 @@ dependencies = [
     # Tareas en segundo plano (solo se usan con use_celery; se instalan siempre para no partir el lockfile).
     "celery==5.5.3",
     "django-celery-beat==2.8.1",
+    # Notificaciones push (Web Push con VAPID, common/push.py).
+    "pywebpush>=2.0",
     "pypdf>=6.0",
     "pypdfium2>=5.16.1",
     "pillow>=13.0.0",

@@ -80,7 +80,7 @@
 
 .ah-app-shell__round-btn:hover { background: var(--surface-2); }
 
-/* Usuario con la sesión iniciada (cabecera) */
+/* Usuario con la sesión iniciada (cabecera): enlace a «Mi cuenta» */
 .ah-app-shell__user {
   display: inline-flex;
   align-items: center;
@@ -95,6 +95,9 @@
   color: var(--ink);
   font-size: var(--fs-sm, 13px);
 }
+.ah-app-shell__user { text-decoration: none; }
+.ah-app-shell__user:hover { background: var(--surface-2); }
+.ah-app-shell__user:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .ah-app-shell__user-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) {
   .ah-app-shell__user { width: 40px; padding: 0; justify-content: center; }

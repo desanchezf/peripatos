@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 
 import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Shield, UserRound } from "lucide-react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
+import { APP_BASE } from "../app.config";
 import { useAuth } from "../auth/AuthContext";
 import { config } from "../config";
 import { ThemeSwitcher, useAppTheme } from "../theming";
@@ -11,6 +12,7 @@ import "../theme/typography.css";
 import "./AppShell.css";
 import "../theme/identity.css";
 import { ProjectSwitcher } from "./ProjectSwitcher";
+import { syncSubscription } from "./push";
 import { useGoogleFont } from "./useGoogleFont";
 
 /* Fichero del design system común (design-system/frontend/apps/AppShell.tsx): lo copia design-system/sync.py. */
@@ -105,6 +107,11 @@ export function AppShell({
     document.title = APP_LABEL[app];
   }, [app]);
 
+  // Push: si este navegador ya estaba suscrito, se vuelve a dar de alta con el usuario de esta sesión.
+  useEffect(() => {
+    if (isAuthenticated) void syncSubscription();
+  }, [isAuthenticated]);
+
   // Escritorio: barra lateral plegable (solo iconos); se recuerda entre visitas.
   const [ownCollapsed, setOwnCollapsed] = useState(() => {
     try {
@@ -160,10 +167,10 @@ export function AppShell({
       )}
       <ThemeSwitcher app={app} theme={theme} onPaletteChange={setPalette} onToggleMode={toggleMode} onReset={reset} />
       {isAuthenticated && userLabel && (
-        <span className="ah-app-shell__user" title={config.authMode === "dev" ? "Modo dev: sin login (AUTH_MODE=dev)" : who?.email && who.email !== userLabel ? `${userLabel} · ${who.email}` : `Sesión iniciada como ${userLabel}`}>
+        <Link to={`${APP_BASE}/cuenta`} className="ah-app-shell__user" aria-label={`Mi cuenta (${userLabel})`} title={`Mi cuenta · ${config.authMode === "dev" ? "modo dev: sin login (AUTH_MODE=dev)" : who?.email && who.email !== userLabel ? `${userLabel} · ${who.email}` : `sesión iniciada como ${userLabel}`}`}>
           <UserRound size={16} aria-hidden />
           <span className="ah-app-shell__user-name">{userLabel}</span>
-        </span>
+        </Link>
       )}
       {/* En modo dev no hay sesión que cerrar: el usuario es siempre AUTH_DEV_SUB */}
       {isAuthenticated && config.authMode !== "dev" && (

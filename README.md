@@ -98,6 +98,48 @@ PDF, Word y texto). Los modelos y los prompts se gestionan en el admin (Asistent
   `/api/notifications/`; una tarea deja constancia con `common.notifications.notify(origen, título, mensaje)`.
 
 
+## Datos y privacidad
+
+**Qué se guarda.** Postgres de la app y, las imágenes y adjuntos, en MinIO o en el volumen `media`; todo en el Mac.
+
+| Datos | Sensibilidad |
+|---|---|
+| Progreso de lectura, marcadores, notas, intentos de cuestionarios, laboratorios hechos | Media |
+| Materiales, cuestionarios, laboratorios y formaciones (compartido) | Baja |
+
+**Qué sale de la máquina.**
+
+| Servicio | Qué recibe | Notas |
+|---|---|---|
+| Ollama (`OLLAMA_URL`) | prompts del asistente, avisos y tareas de IA con tus datos | en el propio Mac: no sale nada |
+| Copia de seguridad (`DATA_BACKUP_*`) | toda la base de datos y los ficheros | cifrada con age antes de salir (carpeta data-backup y, si se configura, un repo privado de GitHub) |
+| Servicios de push (Apple, Google, Mozilla) | la notificación, cifrada de extremo a extremo (RFC 8291), y el endpoint del dispositivo | por defecto sin contenido: solo «Nueva notificación: <origen>» |
+| Authentik (platform) | nombre, email y grupos de tu cuenta | en el Mac (stack de platform) |
+| Loki y Prometheus (platform) | logs (usuario, ruta, código, IP) y métricas de uso | en el Mac; 30 días |
+
+**Cuánto se guarda.** Tus datos (lo que creas en la app) no caducan: están hasta que los borras. Lo que es registro se
+borra solo cada noche (`common/retention.py`, tarea `apply_retention` a las 4:40):
+
+| Qué | Plazo | Variable |
+|---|---|---|
+| Registro de auditoría (quién, qué, sobre qué, cuándo, IP) | 365 días | `AUDIT_RETENTION_DAYS` |
+| Notificaciones de las tareas y avisos descartados | 90 días | `NOTIFICATION_RETENTION_DAYS` |
+| Registro de uso del asistente (`LLMRequest`) | 90 días | `LLM_REQUEST_RETENTION_DAYS` |
+| Dispositivos push que no reciben nada | 60 días | `PUSH_STALE_DAYS` |
+| Logs (Loki) y métricas (Prometheus) | 30 días | platform |
+
+`0` en cualquiera de las variables: se conserva siempre.
+
+**Tus datos.** En «Mi cuenta» (pulsando tu nombre arriba) ves tu actividad y qué hay guardado tuyo, y descargas todo
+en un JSON («Descargar mis datos», `GET /api/me/export/`; queda en la auditoría). Entran el perfil, todas las filas con
+tu `owner_sub` y lo que cuelga de ellas; no entran los secretos (claves de los dispositivos push ni campos de tokens o
+contraseñas) ni lo compartido. Borrar todo lo de un usuario lo hace un administrador, con copia de seguridad antes:
+`python manage.py user_data count|export|delete --sub <sub>` (`delete` pide `--yes`; la auditoría se queda).
+
+**Auditoría.** Cada escritura (API, admin, MCP), cada login (bien o mal) y cada exportación queda en `AuditEvent`, sin
+el cuerpo de la petición. Las lecturas no se guardan en la base de datos: dejan una línea de log (`common.usage`).
+Grafana: dashboard «Uso y auditoría» y la alerta «Logins fallidos».
+
 ## Variables de entorno
 
 Todas están documentadas en [.env.example](.env.example). Además de las de la plantilla:

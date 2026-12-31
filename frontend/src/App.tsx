@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 
 import { APP_BASE, APP_ID } from "./app.config";
 import { AlertsPage } from "./apps/AlertsPage";
+import { AccountPage } from "./apps/AccountPage";
 import { NotificationsPage } from "./apps/NotificationsPage";
 import { AppShell } from "./apps/AppShell";
 import { AssistantPage } from "./apps/Assistant";
@@ -50,6 +51,7 @@ export default function App() {
           <Route path="asistente" element={<AssistantPage />} />
           <Route path="avisos" element={<div className="nt-page nt-page-wide"><AlertsPage subtitle="Lecturas paradas, cuestionarios por repetir y formaciones con fecha." /></div>} />
           <Route path="notificaciones" element={<div className="nt-page nt-page-wide"><NotificationsPage /></div>} />
+          <Route path="cuenta" element={<div className="nt-page nt-page-wide"><AccountPage /></div>} />
           <Route path="readings" element={<Page view={<ReadingsPage />} />} />
           <Route path="readings/new" element={<Page view={<MaterialUpload />} />} />
           <Route path="readings/:id" element={<Page view={<ReaderPage />} />} />
